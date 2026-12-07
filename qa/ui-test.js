@@ -87,16 +87,61 @@ async function audit(p) {
     a = await audit(p);
     failures += report('الرئيسية', [...a.invisible, ...a.tiny, ...a.overflow, ...a.small]);
 
-    /* الـ12 لغز */
-    for (let n = 1; n <= 12; n++) {
+    /* كل نوع لغز مرّة */
+    const nTypes = await p.evaluate(() => TYPES.length);
+    for (let n = 1; n <= nTypes; n++) {
       await p.evaluate(n => startLevel(n), n);
-      await p.waitForTimeout(240);
-      const empty = await p.evaluate(() => document.getElementById('area').children.length === 0);
+      await p.waitForTimeout(260);
+      const info = await p.evaluate(() => ({
+        empty: document.getElementById('area').children.length === 0,
+        name: levelInfo(cur.n).type.n,
+        hint: !!(cur.inst && cur.inst.hint),
+        solve: !!(cur.inst && cur.inst.solve)
+      }));
       a = await audit(p);
       const bad = [...a.invisible, ...a.tiny, ...a.overflow, ...a.small];
-      if (empty) bad.push('منطقة اللعب فارغة');
-      failures += report('المستوى ' + n + ' (' + '...' + ')', bad);
+      if (info.empty) bad.push('منطقة اللعب فارغة');
+      if (!info.hint) bad.push('ما فماش مساعدة');
+      if (!info.solve) bad.push('ما فماش حلّ آلي');
+      failures += report('المستوى ' + n + ' (' + info.name + ')', bad);
     }
+
+    /* الألعاب الجديدة: نقرة حقيقية لازمها تبدّل اللوحة */
+    for (const [n, label] of [[13, 'تطابق ثلاثة'], [14, 'الفرقعة'], [15, 'ربط النقاط']]) {
+      await p.evaluate(n => startLevel(n), n);
+      await p.waitForTimeout(300);
+      const bad = [];
+      const before = await p.evaluate(() => document.querySelectorAll('.gems button').length);
+      if (!before) bad.push('ما تولّدتش اللوحة');
+      else {
+        const cells = await p.$$('.gems button');
+        await cells[0].click();
+        await p.waitForTimeout(140);
+        await cells[1].click();
+        await p.waitForTimeout(700);
+        const state = await p.evaluate(() => ({
+          bar: !!document.querySelector('.goalbar'),
+          filled: [...document.querySelectorAll('.gems button')].every(e => e.querySelector('svg'))
+        }));
+        if (!state.bar) bad.push('شريط الهدف ناقص');
+        if (!state.filled) bad.push('فمّا خانات فارغة');
+      }
+      a = await audit(p);
+      failures += report('لعب ' + label, [...bad, ...a.invisible, ...a.tiny, ...a.overflow, ...a.small]);
+    }
+
+    /* دخول ماما السرّي */
+    const mom = await p.evaluate(() => {
+      const ok = momSecret('Amel', 'amel') && momSecret('آمال', 'Amel') && momSecret(' amal ', 'AMEL');
+      const no = momSecret('Amel', 'x') || momSecret('ahmed', 'amel') || momSecret('', '');
+      const hidden = !document.querySelector('.btn-mom');
+      return { ok, no, hidden };
+    });
+    failures += report('دخول ماما السرّي', [
+      ...(mom.ok ? [] : ['الكلمة السرّ ما تخدمش']),
+      ...(mom.no ? ['يقبل دخول غالط'] : []),
+      ...(mom.hidden ? [] : ['زرّ ماما مازال يبان للكلّ'])
+    ]);
 
     /* النوافذ */
     for (const fn of ['openTypes', 'openSettings', 'openProfile']) {

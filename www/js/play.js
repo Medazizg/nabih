@@ -636,3 +636,285 @@ PUZZLES.simon=function(r,idx,area,foot,api){
     solve:function(){ lock=true; api.win(1); }
   };
 };
+
+/* ============================================================
+   ألعاب الألوان: تطابق ثلاثة · الفرقعة · ربط النقاط
+   ============================================================ */
+function gemSVG(c){
+  if(c==null||c<0) return '';
+  var s=SYMBOLS[c%SYMBOLS.length];
+  return '<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><path d="'+s.d+'" fill="'+s.c+'"/></svg>';
+}
+function gemsGrid(cols,n,onTap){
+  var wrap=EL('div','gems'), cells=[], i;
+  wrap.style.gridTemplateColumns='repeat('+cols+',1fr)';
+  wrap.style.maxWidth=Math.min(cols*62,360)+'px';
+  for(i=0;i<n;i++)(function(i){
+    var e=EL('button'); e.setAttribute('aria-label','قطعة'); e.dataset.i=i;
+    e.onclick=function(){ onTap(i); };
+    cells.push(e); wrap.appendChild(e);
+  })(i);
+  return { wrap:wrap, cells:cells };
+}
+function goalBar(){
+  var b=EL('div','goalbar');
+  b.innerHTML='<div class="gpart"><span class="glabel">الهدف</span><b class="gval"></b></div>'+
+              '<div class="gbarwrap"><i class="gfill"></i></div>'+
+              '<div class="gpart"><span class="glabel">حركات</span><b class="gmoves"></b></div>';
+  return b;
+}
+function paintGoal(bar,got,goal,left,icon){
+  bar.querySelector('.gval').innerHTML=(icon||'')+'<span>'+Math.min(got,goal)+' / '+goal+'</span>';
+  bar.querySelector('.gmoves').textContent=left;
+  bar.querySelector('.gfill').style.width=Math.min(100,Math.round(got/goal*100))+'%';
+  bar.classList.toggle('low',left<=3);
+}
+function movesStars(used,allowed){ var k=1-used/allowed; return k>=.34?3:(k>=.1?2:1); }
+function outOfMoves(){
+  var p=EL('p','muted','خلصت الحركات. عاود المستوى ولا شوف الحلّ.');
+  var a=btn('btn btn-primary',Icon('restart')+'<span>عاود</span>',function(){ closeSheet(); startLevel(cur.n); });
+  var b=btn('btn btn-gold',Icon('flag')+'<span>ورّيني الحلّ</span>',function(){ closeSheet(); askSolve(); });
+  var c=btn('btn btn-ghost','المستويات',function(){ closeSheet(); openMap(); });
+  openSheet(sheet('قربت!',[p],[a,b,c]));
+}
+
+/* ---------------- 13. تطابق ثلاثة ---------------- */
+PUZZLES.match3=function(r,idx,area,foot,api){
+  var G=genMatch3(r,idx), cols=G.cols, rows=G.rows, C=G.colors;
+  var b=G.board.slice(), left=G.moves, got=0, hints=0, busy=false, sel=-1, over=false;
+  var g=gemsGrid(cols,cols*rows,tap), cells=g.cells;
+  var bar=goalBar();
+  function paint(){
+    for(var i=0;i<b.length;i++){
+      var e=cells[i];
+      e.innerHTML=gemSVG(b[i]);
+      e.classList.toggle('sel',i===sel);
+      e.classList.remove('tip');
+      e.classList.toggle('gone',b[i]<0);
+    }
+    paintGoal(bar,got,G.goal,left,'');
+  }
+  function adj(i,j){
+    var x=i%cols, y=(i-x)/cols, x2=j%cols, y2=(j-x2)/cols;
+    return Math.abs(x-x2)+Math.abs(y-y2)===1;
+  }
+  function tap(i){
+    if(busy||over) return;
+    if(sel<0 || !adj(sel,i)){ sel=(sel===i?-1:i); beep(380,.04); paint(); return; }
+    swap(sel,i,true);
+  }
+  function swap(i,j,count){
+    m3Swap(b,i,j);
+    if(!m3Matches(b,cols,rows).length){
+      m3Swap(b,i,j); sel=-1; buzz(18); beep(200,.06); paint();
+      toast('البدلة هذي ما تجمّعش ثلاثة'); return;
+    }
+    sel=-1; if(count) left--;
+    busy=true; paint(); setTimeout(resolve,120);
+  }
+  function resolve(){
+    var m=m3Matches(b,cols,rows), i;
+    if(!m.length){
+      busy=false;
+      if(!m3Moves(b,cols,rows).length){ b=m3Board(r,cols,rows,C); toast('ما بقاتش حركات — خلطنا من جديد'); paint(); }
+      check(); return;
+    }
+    got+=m.length;
+    for(i=0;i<m.length;i++) b[m[i]]=-1;
+    beep(520+Math.min(380,m.length*45),.09); buzz(12); paint();
+    setTimeout(function(){ m3Drop(b,cols,rows,r,C); paint(); setTimeout(resolve,150); },170);
+  }
+  function check(){
+    if(over) return;
+    if(got>=G.goal){ over=true; api.win(movesStars(G.moves-left,G.moves),'جمّعت '+got+' قطعة'); return; }
+    if(left<=0){ over=true; setTimeout(outOfMoves,350); }
+  }
+  paint(); area.appendChild(g.wrap); foot.appendChild(bar);
+  return {
+    hint:function(){
+      hints++;
+      var mv=m3Moves(b,cols,rows);
+      if(!mv.length){ toast('ما فماش حركة'); return; }
+      cells[mv[0][0]].classList.add('tip'); cells[mv[0][1]].classList.add('tip');
+      toast('بدّل بين الزوز المحدّدين');
+    },
+    solve:function(){
+      left=999; over=false;
+      (function step(){
+        if(got>=G.goal){ check(); return; }
+        if(busy){ setTimeout(step,160); return; }
+        var mv=m3Moves(b,cols,rows);
+        if(!mv.length){ b=m3Board(r,cols,rows,C); paint(); setTimeout(step,200); return; }
+        var best=mv[0], bestN=0;
+        for(var q=0;q<mv.length;q++){
+          m3Swap(b,mv[q][0],mv[q][1]);
+          var n=m3Matches(b,cols,rows).length;
+          m3Swap(b,mv[q][0],mv[q][1]);
+          if(n>bestN){ bestN=n; best=mv[q]; }
+        }
+        swap(best[0],best[1],false);
+        setTimeout(step,240);
+      })();
+    }
+  };
+};
+
+/* ---------------- 14. الفرقعة ---------------- */
+PUZZLES.blast=function(r,idx,area,foot,api){
+  var G=genBlast(r,idx), cols=G.cols, rows=G.rows, C=G.colors, T=G.target;
+  var b=G.board.slice(), left=G.moves, got=0, hints=0, busy=false, over=false;
+  var g=gemsGrid(cols,cols*rows,tap), cells=g.cells;
+  var bar=goalBar();
+  function paint(){
+    for(var i=0;i<b.length;i++){
+      var e=cells[i];
+      e.innerHTML=gemSVG(b[i]);
+      e.classList.remove('tip');
+      e.classList.toggle('gone',b[i]<0);
+      e.classList.toggle('isgoal',b[i]===T);
+    }
+    paintGoal(bar,got,G.goal,left,'<i class="gicon">'+gemSVG(T)+'</i>');
+  }
+  function pop(group,count){
+    var i,n=0;
+    for(i=0;i<group.length;i++){ if(b[group[i]]===T) n++; b[group[i]]=-1; }
+    got+=n; if(count) left--;
+    busy=true; beep(460+Math.min(360,group.length*34),.09); buzz(14); paint();
+    setTimeout(function(){ bgDrop(b,cols,rows,r,C,T); paint(); busy=false; check(); },180);
+  }
+  function tap(i){
+    if(busy||over) return;
+    var group=bgGroup(b,cols,rows,i);
+    if(group.length<2){ buzz(18); beep(200,.06); toast('لازم زوز قطع ولا أكثر من نفس اللون، جنب بعضهم'); return; }
+    pop(group,true);
+  }
+  function check(){
+    if(over) return;
+    if(got>=G.goal){ over=true; api.win(movesStars(G.moves-left,G.moves),'فرقعت '+got+' قطعة'); return; }
+    if(left<=0){ over=true; setTimeout(outOfMoves,350); }
+  }
+  paint(); area.appendChild(g.wrap); foot.appendChild(bar);
+  return {
+    hint:function(){
+      hints++;
+      var best=bgBest(b,cols,rows,T);
+      if(!best.length) best=bgBest(b,cols,rows,null);
+      if(!best.length){ toast('ما فماش مجموعة'); return; }
+      best.forEach(function(i){ cells[i].classList.add('tip'); });
+      toast('اضغط على المجموعة المحدّدة');
+    },
+    solve:function(){
+      left=999; over=false;
+      var guard=0;
+      (function step(){
+        if(got>=G.goal || guard++>400){ check(); return; }
+        if(busy){ setTimeout(step,150); return; }
+        var best=bgBest(b,cols,rows,T);
+        if(!best.length) best=bgBest(b,cols,rows,null);
+        if(!best.length){ check(); return; }
+        pop(best,false);
+        setTimeout(step,230);
+      })();
+    }
+  };
+};
+
+/* ---------------- 15. ربط النقاط ---------------- */
+PUZZLES.dots=function(r,idx,area,foot,api){
+  var G=genDots(r,idx), cols=G.cols, rows=G.rows, C=G.colors;
+  var b=G.board.slice(), left=G.moves, got=0, hints=0, busy=false, over=false;
+  var path=[], loop=false, down=false, moved=false;
+  var g=gemsGrid(cols,cols*rows,tapCell), cells=g.cells, wrap=g.wrap;
+  wrap.classList.add('dots');
+  var bar=goalBar();
+  function paint(){
+    for(var i=0;i<b.length;i++){
+      var e=cells[i];
+      e.innerHTML=gemSVG(b[i]);
+      e.classList.remove('tip');
+      e.classList.toggle('gone',b[i]<0);
+      e.classList.toggle('inpath',path.indexOf(i)>=0);
+    }
+    wrap.classList.toggle('looped',loop);
+    paintGoal(bar,got,G.goal,left,'');
+  }
+  function extend(j){
+    if(busy||over||b[j]<0) return;
+    if(!path.length){ path=[j]; loop=false; beep(420,.04); paint(); return; }
+    var last=path[path.length-1];
+    if(j===last) return;
+    if(b[j]!==b[last]){ path=[j]; loop=false; beep(300,.04); paint(); return; }
+    if(!dtNeighbor(cols,rows,last,j)){ path=[j]; loop=false; paint(); return; }
+    if(path.length>1 && j===path[path.length-2]){ path.pop(); beep(360,.04); paint(); return; }
+    if(path.indexOf(j)>=0){ loop=true; beep(880,.1); paint(); return; }
+    path.push(j); beep(420+path.length*34,.04); buzz(8); paint();
+  }
+  function commit(){
+    if(busy||over) return;
+    if(path.length<2){ return; }
+    var color=b[path[0]], kill={}, i;
+    if(loop){ for(i=0;i<b.length;i++) if(b[i]===color) kill[i]=1; }
+    else for(i=0;i<path.length;i++) kill[path[i]]=1;
+    var ks=Object.keys(kill).map(Number);
+    got+=ks.length; left--;
+    for(i=0;i<ks.length;i++) b[ks[i]]=-1;
+    path=[]; loop=false; busy=true;
+    beep(620,.1); buzz(16); paint();
+    setTimeout(function(){ m3Drop(b,cols,rows,r,C); paint(); busy=false; check(); },180);
+  }
+  function tapCell(i){
+    if(moved) return;
+    if(path.length>=2 && i===path[path.length-1]){ commit(); return; }
+    extend(i);
+  }
+  function cellAt(ev){
+    var t=ev.touches&&ev.touches[0];
+    var el=document.elementFromPoint(t?t.clientX:ev.clientX, t?t.clientY:ev.clientY);
+    if(!el) return -1;
+    el=el.closest? el.closest('button[data-i]') : null;
+    return el? +el.dataset.i : -1;
+  }
+  wrap.addEventListener('pointerdown',function(ev){
+    down=true; moved=false;
+    var i=cellAt(ev); if(i<0) return;
+    if(!path.length) extend(i);
+  });
+  wrap.addEventListener('pointermove',function(ev){
+    if(!down) return;
+    var i=cellAt(ev); if(i<0) return;
+    if(!path.length || i!==path[path.length-1]){ moved=true; extend(i); }
+  });
+  function up(){ if(down && moved) commit(); down=false; setTimeout(function(){ moved=false; },0); }
+  wrap.addEventListener('pointerup',up);
+  wrap.addEventListener('pointercancel',function(){ down=false; moved=false; });
+  function check(){
+    if(over) return;
+    if(got>=G.goal){ over=true; api.win(movesStars(G.moves-left,G.moves),'مسحت '+got+' نقطة'); return; }
+    if(left<=0){ over=true; setTimeout(outOfMoves,350); }
+  }
+  paint(); area.appendChild(wrap); foot.appendChild(bar);
+  var tipNote=EL('p','muted'); tipNote.style.cssText='font-size:13px;text-align:center;margin-top:10px';
+  tipNote.textContent='اسحب صبعك على النقاط، ولا انقر عليهم وحدة وحدة ومن بعد عاود انقر على الأخيرة.';
+  foot.appendChild(tipNote);
+  return {
+    hint:function(){
+      hints++;
+      var best=dtLongest(b,cols,rows,20000);
+      if(best.length<2){ toast('ما فماش نقطتين جنب بعضهم'); return; }
+      best.forEach(function(i){ cells[i].classList.add('tip'); });
+      toast('اربط النقاط المحدّدة');
+    },
+    solve:function(){
+      left=999; over=false;
+      var guard=0;
+      (function step(){
+        if(got>=G.goal || guard++>400){ check(); return; }
+        if(busy){ setTimeout(step,150); return; }
+        var best=dtLongest(b,cols,rows,20000);
+        if(best.length<2){ check(); return; }
+        path=best; loop=false; paint();
+        setTimeout(function(){ left++; commit(); setTimeout(step,240); },260);
+      })();
+    }
+  };
+};

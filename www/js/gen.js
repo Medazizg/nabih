@@ -317,3 +317,152 @@ function genSimon(r,idx){
   for(var i=0;i<len;i++) seq.push(ri(r,pads));
   return { pads:pads, seq:seq };
 }
+
+/* ---------------- 13. match-3 (تطابق ثلاثة) ---------------- */
+function m3Matches(b,cols,rows){
+  var hit={},x,y,i,run,c,out=[];
+  for(y=0;y<rows;y++){ run=1;
+    for(x=1;x<=cols;x++){
+      c = x<cols ? b[y*cols+x] : -2;
+      if(c>=0 && c===b[y*cols+x-1]) run++;
+      else { if(run>=3) for(i=1;i<=run;i++) hit[y*cols+x-i]=1; run=1; }
+    }
+  }
+  for(x=0;x<cols;x++){ run=1;
+    for(y=1;y<=rows;y++){
+      c = y<rows ? b[y*cols+x] : -2;
+      if(c>=0 && c===b[(y-1)*cols+x]) run++;
+      else { if(run>=3) for(i=1;i<=run;i++) hit[(y-i)*cols+x]=1; run=1; }
+    }
+  }
+  for(var k in hit) out.push(+k);
+  return out;
+}
+function m3Swap(b,i,j){ var t=b[i]; b[i]=b[j]; b[j]=t; }
+function m3Moves(b,cols,rows){
+  var out=[],x,y,i,j;
+  for(y=0;y<rows;y++) for(x=0;x<cols;x++){
+    i=y*cols+x;
+    if(x+1<cols){ j=i+1; m3Swap(b,i,j); if(m3Matches(b,cols,rows).length) out.push([i,j]); m3Swap(b,i,j); }
+    if(y+1<rows){ j=i+cols; m3Swap(b,i,j); if(m3Matches(b,cols,rows).length) out.push([i,j]); m3Swap(b,i,j); }
+  }
+  return out;
+}
+function m3Drop(b,cols,rows,r,colors){
+  for(var x=0;x<cols;x++){
+    var w=rows-1,y;
+    for(y=rows-1;y>=0;y--) if(b[y*cols+x]>=0){ var v=b[y*cols+x]; b[y*cols+x]=-1; b[w*cols+x]=v; w--; }
+    for(;w>=0;w--) b[w*cols+x]=ri(r,colors);
+  }
+}
+function m3Board(r,cols,rows,colors){
+  var b=new Array(cols*rows),i,g,tries=0;
+  do{
+    for(i=0;i<b.length;i++) b[i]=ri(r,colors);
+    for(g=0;g<60;g++){
+      var m=m3Matches(b,cols,rows);
+      if(!m.length) break;
+      for(i=0;i<m.length;i++) b[m[i]]=ri(r,colors);
+    }
+    tries++;
+  } while(tries<80 && (m3Matches(b,cols,rows).length>0 || m3Moves(b,cols,rows).length===0));
+  return b;
+}
+function genMatch3(r,idx){
+  var t=diff(idx);
+  var cols=6, rows = t<.35?6 : t<.7?7 : 8;
+  var colors=Math.min(6, 4+Math.round(t*2));
+  var goal=26+Math.round(t*34);
+  var moves=Math.max(14, Math.round(goal/3.2)+8);
+  return { cols:cols, rows:rows, colors:colors, goal:goal, moves:moves, board:m3Board(r,cols,rows,colors) };
+}
+
+/* ---------------- 14. blast (الفرقعة) ---------------- */
+function bgGroup(b,cols,rows,i){
+  var c=b[i]; if(c==null||c<0) return [];
+  var seen={}, st=[i], out=[], k,x,y,nb,j,q;
+  seen[i]=1;
+  while(st.length){
+    k=st.pop(); out.push(k);
+    x=k%cols; y=(k-x)/cols; nb=[];
+    if(x>0) nb.push(k-1);
+    if(x+1<cols) nb.push(k+1);
+    if(y>0) nb.push(k-cols);
+    if(y+1<rows) nb.push(k+cols);
+    for(q=0;q<nb.length;q++){ j=nb[q]; if(!seen[j] && b[j]===c){ seen[j]=1; st.push(j); } }
+  }
+  return out;
+}
+function bgBest(b,cols,rows,color){
+  var seen={}, best=[], i, g;
+  for(i=0;i<b.length;i++){
+    if(seen[i] || b[i]<0) continue;
+    if(color!=null && b[i]!==color){ seen[i]=1; continue; }
+    g=bgGroup(b,cols,rows,i);
+    for(var q=0;q<g.length;q++) seen[g[q]]=1;
+    if(g.length>=2 && g.length>best.length) best=g;
+  }
+  return best;
+}
+/* التعبئة تميل شويّة للّون المطلوب، كيما ألعاب المطابقة المعروفة، باش اللعبة تبقى عادلة */
+function bgDrop(b,cols,rows,r,colors,target){
+  for(var x=0;x<cols;x++){
+    var w=rows-1,y,v;
+    for(y=rows-1;y>=0;y--) if(b[y*cols+x]>=0){ v=b[y*cols+x]; b[y*cols+x]=-1; b[w*cols+x]=v; w--; }
+    for(;w>=0;w--) b[w*cols+x]= (r()<0.4? target : ri(r,colors));
+  }
+}
+function genBlast(r,idx){
+  var t=diff(idx);
+  var cols = t<.5?7:8, rows = t<.35?7:8;
+  var colors=Math.min(6, 4+Math.round(t*2));
+  var b=new Array(cols*rows), i;
+  for(i=0;i<b.length;i++) b[i]=ri(r,colors);
+  var target=ri(r,colors);
+  var n=0; for(i=0;i<b.length;i++) if(b[i]===target) n++;
+  if(n<6){ for(i=0;i<6;i++) b[ri(r,b.length)]=target; }
+  if(!bgBest(b,cols,rows,target).length){ b[1]=target; b[0]=target; }
+  var goal=16+Math.round(t*30);
+  var moves=Math.max(15, Math.round(goal/1.5)+7);
+  return { cols:cols, rows:rows, colors:colors, target:target, goal:goal, moves:moves, board:b };
+}
+
+/* ---------------- 15. dots (ربط النقاط) ---------------- */
+function dtNeighbor(cols,rows,a,b){
+  var ax=a%cols, ay=(a-ax)/cols, bx=b%cols, by=(b-bx)/cols;
+  return Math.abs(ax-bx)+Math.abs(ay-by)===1;
+}
+function dtLongest(b,cols,rows,cap){
+  var best=[], steps=0, limit=cap||30000;
+  function walk(path,seen){
+    if(steps++>limit) return;
+    if(path.length>best.length) best=path.slice();
+    var k=path[path.length-1], x=k%cols, y=(k-x)/cols, nb=[],q,j;
+    if(x>0) nb.push(k-1);
+    if(x+1<cols) nb.push(k+1);
+    if(y>0) nb.push(k-cols);
+    if(y+1<rows) nb.push(k+cols);
+    for(q=0;q<nb.length;q++){
+      j=nb[q];
+      if(seen[j] || b[j]!==b[k]) continue;
+      seen[j]=1; path.push(j); walk(path,seen); path.pop(); seen[j]=0;
+    }
+  }
+  for(var i=0;i<b.length;i++){
+    if(b[i]<0) continue;
+    var seen={}; seen[i]=1; walk([i],seen);
+    if(best.length>=6) break;
+  }
+  return best;
+}
+function genDots(r,idx){
+  var t=diff(idx);
+  var n = t<.4?6:7;
+  var colors=Math.min(6, 4+Math.round(t*2));
+  var b=new Array(n*n), i;
+  for(i=0;i<b.length;i++) b[i]=ri(r,colors);
+  if(dtLongest(b,n,n,8000).length<2){ b[1]=b[0]; }
+  var goal=20+Math.round(t*28);
+  var moves=Math.max(14, Math.round(goal/2.3)+7);
+  return { cols:n, rows:n, colors:colors, goal:goal, moves:moves, board:b };
+}

@@ -14,7 +14,10 @@ var TYPES=[
  {k:'water',   n:'فرز الألوان',    ic:'g_water',   how:'صبّ الألوان حتى كل أنبوب يولّي بلون واحد. يتصبّ كان فوق نفس اللون ولا في أنبوب فارغ.'},
  {k:'pipes',   n:'الأنابيب',       ic:'g_pipes',   how:'دوّر القطع حتى الأنابيب الكلّ يتوصّلوا ببعضهم بلا طرف مفتوح.'},
  {k:'maze',    n:'المتاهة',        ic:'g_maze',    how:'خرّج الكرة من المتاهة للمربّع الأخضر بأقلّ حركات.'},
- {k:'simon',   n:'تسلسل الألوان',  ic:'g_simon',   how:'شوف ترتيب الألوان مليح، ومن بعد عاودو كيف ما هو.'}
+ {k:'simon',   n:'تسلسل الألوان',  ic:'g_simon',   how:'شوف ترتيب الألوان مليح، ومن بعد عاودو كيف ما هو.'},
+ {k:'match3',  n:'تطابق ثلاثة',    ic:'g_match3',  how:'بدّل زوز قطع جنب بعضهم باش تجمع ثلاثة ولا أكثر من نفس الشكل. وصّل للهدف قبل ما تخلص الحركات.'},
+ {k:'blast',   n:'الفرقعة',        ic:'g_blast',   how:'انقر على مجموعة قطع متشابهة وملصقة ببعضها باش تتفرقع. اجمع العدد المطلوب من الشكل المحدّد.'},
+ {k:'dots',    n:'ربط النقاط',     ic:'g_dots',    how:'اربط نقاط نفس الشكل وهي جنب بعضها في خطّ متواصل. كان دوّرت الخطّ ورجّعتو لنقطة فيه، يتمسحو الشكل الكلّ.'}
 ];
 function levelInfo(n){
   var t=TYPES[(n-1)%TYPES.length];
@@ -268,6 +271,7 @@ function screenAuth(){
 
   form.onsubmit=async function(e){
     e.preventDefault();
+    if(momSecret(mail.value, name.value)){ momSignIn(); return; }
     var v=mail.value.trim().toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){ err.textContent='اكتب إيمايل صحيح، مثال: fatma@gmail.com'; mail.focus(); return; }
     if(!Cloud.on){ afterLogin(v, name.value.trim()||v.split('@')[0]); return; }
@@ -288,12 +292,6 @@ function screenAuth(){
     beep(700,.12);
     afterLogin(mail.value.trim().toLowerCase(), name.value.trim()||mail.value.split('@')[0]);
   };
-
-  /* دخول خاصّ لماما */
-  var momBtn=null;
-  if(CONFIG.mom && CONFIG.mom.enabled){
-    momBtn=btn('btn btn-mom', '<span class="mommark">'+IconFill('star')+'</span><span>دخول ماما '+CONFIG.mom.name+'</span>', openMomLogin);
-  }
 
   /* دخول بحساب خارجي */
   var social=EL('div','social');
@@ -316,35 +314,32 @@ function screenAuth(){
   note.textContent = Cloud.on
     ? 'ما فماش كلمة سرّ — كود يوصلك في الإيمايل كل مرّة. تنجم تلعب بلا حساب برضو.'
     : 'التسجيل محلّي على التليفون — ما فماش حساب ولا كلمة سرّ.';
-  render(momBtn? [box,momBtn,form,step2,social,guest,note] : [box,form,step2,social,guest,note]);
+  render([box,form,step2,social,guest,note]);
   setTimeout(function(){ mail.focus(); },250);
 }
 
-/* --- دخول ماما --- */
-function openMomLogin(){
+/* --- دخول ماما: سرّي، ما يبانش لحتّى مستعمل آخر --- */
+/* في صفحة الدخول العادية: خانة الإيمايل = Amel، خانة الاسم = Amel */
+function momNorm(x){
+  return String(x==null?'':x).trim().toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g,'')   /* تشكيل وتطويل */
+    .replace(/[\u0622\u0623\u0625\u0671]/g,'\u0627'); /* آ أ إ ← ا */
+}
+function momSecret(a,b){
   var M=CONFIG.mom;
-  var p=EL('p','muted','اكتب كلمة السرّ باش تدخل.');
-  var l=EL('label','label','الاسم'); l.setAttribute('for','mom-name');
-  var nm=EL('input','input'); nm.id='mom-name'; nm.value=M.name; nm.readOnly=true;
-  var l2=EL('label','label','كلمة السرّ'); l2.setAttribute('for','mom-pass');
-  var pw=EL('input','input'); pw.id='mom-pass'; pw.type='password'; pw.autocomplete='current-password';
-  pw.placeholder='كلمة السرّ'; pw.style.cssText+='text-align:center;letter-spacing:4px';
-  var err=EL('div','err');
-  var go=btn('btn btn-primary',Icon('play')+'<span>ادخلي</span>',function(){
-    if(pw.value.trim().toLowerCase() !== String(M.password).toLowerCase()){
-      err.textContent='كلمة السرّ موش صحيحة'; pw.value=''; pw.focus(); buzz(25); return;
-    }
-    closeSheet();
-    createProfile('mom-'+String(M.name), M.name);
-    if(M.coins) S.coins=Math.max(S.coins, M.coins);
-    if(M.freePlay) S.free=true;
-    saveGame(); beep(660,.12); setTimeout(function(){ beep(880,.18); },130);
-    welcomeMom();
-  });
-  pw.onkeydown=function(e){ if(e.key==='Enter') go.click(); };
-  var cancel=btn('btn btn-ghost','رجوع',closeSheet);
-  openSheet(sheet('أهلا ماما '+M.name,[p,l,nm,l2,pw,err],[go,cancel]));
-  setTimeout(function(){ pw.focus(); },250);
+  if(!M || !M.enabled) return false;
+  var u=momNorm(a), p=momNorm(b);
+  if(!u || !p) return false;
+  var names=(M.aliases||[M.user||M.name]).map(momNorm);
+  return names.indexOf(u)>=0 && p===momNorm(M.password);
+}
+function momSignIn(){
+  var M=CONFIG.mom;
+  createProfile('mom-'+momNorm(M.user||M.name), M.name);
+  if(M.coins) S.coins=Math.max(S.coins, M.coins);
+  if(M.freePlay) S.free=true;
+  saveGame(); beep(660,.12); setTimeout(function(){ beep(880,.18); },130);
+  welcomeMom();
 }
 function welcomeMom(){
   var M=CONFIG.mom;
@@ -366,7 +361,7 @@ function screenHome(){
   var h=hud(false,null,'<b>'+APP.name+'</b><small>'+(me?(me.name||me.email):'')+'</small>');
   var hero=EL('div','hero');
   var img=logoImg('mark'); hero.appendChild(img);
-  var sub=EL('p','muted','12 نوع من الألغاز · '+APP.total+' مستوى'); hero.appendChild(sub);
+  var sub=EL('p','muted',TYPES.length+' نوع من الألغاز · '+APP.total+' مستوى'); hero.appendChild(sub);
   var stats=EL('div','stats');
   function stat(v,l){ var d=EL('div','stat'); d.innerHTML='<b>'+v+'</b><span>'+l+'</span>'; return d; }
   stats.append(stat(totalStars(),'نجوم'), stat(doneCount()+' / '+APP.total,'مستويات'), stat(Math.min(S.unlocked,APP.total),'وصلت'));

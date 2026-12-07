@@ -1,7 +1,7 @@
 {
   "name": "nabih",
   "version": "2.0.0",
-  "description": "نبيه (Nabih) — 1000-level Arabic brain puzzle game (web + Android), 12 puzzle types, 3D background, AdMob, Supabase",
+  "description": "نبيه (Nabih) — 1000-level Arabic brain puzzle game (web + Android), 15 puzzle types, 3D background, AdMob, Supabase",
   "private": true,
   "scripts": {
     "sync": "cap sync android",
@@ -10,7 +10,9 @@
     "apk:debug": "cd android && ./gradlew assembleDebug",
     "apk:release": "cd android && ./gradlew assembleRelease",
     "aab:release": "cd android && ./gradlew bundleRelease",
-    "test": "node qa/ui-test.js"
+    "test": "node qa/levels-test.js && node qa/balance-test.js && node qa/ui-test.js",
+    "test:ui": "node qa/ui-test.js",
+    "test:levels": "node qa/levels-test.js && node qa/balance-test.js"
   },
   "dependencies": {
     "@capacitor-community/admob": "^7.0.3",

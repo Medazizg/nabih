@@ -39,7 +39,10 @@ var ICON_PATHS={
   g_water:'M9 3h6v5l3 7a4 4 0 0 1-3.6 5.8H9.6A4 4 0 0 1 6 15l3-7zM6.5 14h11',
   g_pipes:'M3 12h6a3 3 0 0 0 3-3V3M12 21v-6a3 3 0 0 1 3-3h6',
   g_maze:'M3 3h18v18H3zM3 8h10M21 13H11M7 21v-8M16 3v6',
-  g_simon:'M4 13a8 8 0 0 1 16 0M7 17a5 5 0 0 1 10 0M11 21h2'
+  g_simon:'M4 13a8 8 0 0 1 16 0M7 17a5 5 0 0 1 10 0M11 21h2',
+  g_match3:'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5zM10 7.5h4M7.5 10v4',
+  g_blast:'M12 3l2.2 4.6L19 9l-3.6 3.3.9 4.9L12 14.9 7.7 17.2l.9-4.9L5 9l4.8-1.4zM4 20l2-1M20 20l-2-1M12 21v-2',
+  g_dots:'M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01M6 6h6v6h6'
 };
 /* filled symbol shapes used by the memory game (distinct silhouettes, not emoji) */
 var SYMBOLS=[
