@@ -1,0 +1,124 @@
+/* ============================================================
+   نبيه — اختبار آلي: الأخطاء + الواجهة
+   npm run test   (ولا: node qa/ui-test.js)
+   يفحص: أخطاء JS، أيقونات غير مرئية، تباين ضعيف، تجاوز الشاشة،
+   أزرار صغيرة، والـ12 نوع لغز + النوافذ + الخريطة + الدخول.
+   ============================================================ */
+const { chromium } = require('playwright');
+const path = require('path');
+const APP = 'file://' + path.resolve(__dirname, '../www/index.html');
+const EXEC = process.env.CHROME || '/usr/bin/google-chrome';
+
+const CONTRAST_MIN = 2.2;   /* أيقونة تحت هذا الحدّ = غير مرئية عملياً */
+
+function report(title, list) {
+  if (!list.length) { console.log('  ✓ ' + title); return 0; }
+  console.log('  ✗ ' + title);
+  [...new Set(list)].slice(0, 6).forEach(x => console.log('      - ' + x));
+  return [...new Set(list)].length;
+}
+
+async function audit(p) {
+  return await p.evaluate((MIN) => {
+    const lum = c => {
+      const m = c.match(/[\d.]+/g); if (!m) return 1;
+      const [r, g, b] = m.slice(0, 3).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+      return .2126 * r + .7152 * g + .0722 * b;
+    };
+    const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05); };
+    const bgOf = el => {
+      let n = el;
+      while (n && n !== document.documentElement) {
+        const cs = getComputedStyle(n);
+        /* تدرّج لوني: ناخذو أوّل لون فيه */
+        if (cs.backgroundImage && cs.backgroundImage !== 'none') {
+          const m = cs.backgroundImage.match(/rgba?\([^)]+\)/);
+          if (m) return m[0];
+        }
+        const bg = cs.backgroundColor;
+        if (bg && !/rgba\(0,\s*0,\s*0,\s*0\)|transparent/.test(bg)) return bg;
+        n = n.parentElement;
+      }
+      return 'rgb(247,242,255)';
+    };
+    const out = { invisible: [], tiny: [], overflow: [], small: [] };
+    document.querySelectorAll('button, .lv, .chip, .tube').forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) return;                  /* مخفي عن قصد */
+      const svg = el.querySelector('svg');
+      const name = (el.className || el.tagName).toString().slice(0, 34);
+      if (svg) {
+        const sr = svg.getBoundingClientRect();
+        if (sr.width < 6 || sr.height < 6) out.tiny.push(name + ' (svg ' + Math.round(sr.width) + 'x' + Math.round(sr.height) + ')');
+        const stroke = getComputedStyle(svg).color || getComputedStyle(el).color;
+        const c = ratio(stroke, bgOf(el));
+        if (c < MIN) out.invisible.push(name + ' تباين ' + c.toFixed(1) + ':1');
+      }
+      if (r.height < 40 && r.height > 0 && !/tube|nc\b/.test(name)) out.small.push(name + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+      /* عنصر داخل شريط أفقي قابل للتمرير = طبيعي يخرج برّا */
+      let sc = el.parentElement, scrollable = false;
+      while (sc && sc !== document.body) { const ox = getComputedStyle(sc).overflowX; if (ox === 'auto' || ox === 'scroll') { scrollable = true; break; } sc = sc.parentElement; }
+      if (!scrollable && (r.right > innerWidth + 2 || r.left < -2)) out.overflow.push(name);
+    });
+    return out;
+  }, CONTRAST_MIN);
+}
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: EXEC, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  let failures = 0;
+
+  for (const scheme of ['light', 'dark']) {
+    console.log('\n== الوضع: ' + scheme + ' ==');
+    const p = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme });
+    const errors = [];
+    p.on('pageerror', e => errors.push('JS: ' + e.message));
+    p.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+
+    await p.goto(APP);
+    await p.waitForTimeout(2300);
+
+    /* شاشة الدخول */
+    let a = await audit(p);
+    failures += report('شاشة الدخول', [...a.invisible, ...a.tiny, ...a.overflow]);
+
+    await p.evaluate(() => { createProfile('qa@test.com', 'QA'); S.free = true; S.coins = 500; saveGame(); screenHome(); });
+    await p.waitForTimeout(400);
+    a = await audit(p);
+    failures += report('الرئيسية', [...a.invisible, ...a.tiny, ...a.overflow, ...a.small]);
+
+    /* الـ12 لغز */
+    for (let n = 1; n <= 12; n++) {
+      await p.evaluate(n => startLevel(n), n);
+      await p.waitForTimeout(240);
+      const empty = await p.evaluate(() => document.getElementById('area').children.length === 0);
+      a = await audit(p);
+      const bad = [...a.invisible, ...a.tiny, ...a.overflow, ...a.small];
+      if (empty) bad.push('منطقة اللعب فارغة');
+      failures += report('المستوى ' + n + ' (' + '...' + ')', bad);
+    }
+
+    /* النوافذ */
+    for (const fn of ['openTypes', 'openSettings', 'openProfile']) {
+      await p.evaluate(f => { closeSheet(); screenHome(); window[f](); }, fn);
+      await p.waitForTimeout(320);
+      a = await audit(p);
+      const scrolls = await p.evaluate(() => { const s = document.querySelector('.sheet'); return !s ? 'ما تفتحتش' : (s.scrollHeight > s.clientHeight + 4 && getComputedStyle(s).overflowY === 'visible' ? 'محتوى مقطوع' : null); });
+      failures += report(fn, [...a.invisible, ...a.tiny, ...a.overflow, ...(scrolls ? [scrolls] : [])]);
+      await p.evaluate(() => closeSheet());
+    }
+
+    /* الخريطة */
+    await p.evaluate(() => openMap());
+    await p.waitForTimeout(400);
+    a = await audit(p);
+    failures += report('خريطة المستويات', [...a.invisible, ...a.tiny, ...a.overflow]);
+
+    failures += report('أخطاء JS', errors);
+    await p.close();
+  }
+
+  console.log('\n' + (failures ? '❌ ' + failures + ' مشكلة' : '✅ كل الاختبارات نجحت'));
+  await browser.close();
+  process.exit(failures ? 1 : 0);
+})();

@@ -289,12 +289,26 @@ function screenAuth(){
     afterLogin(mail.value.trim().toLowerCase(), name.value.trim()||mail.value.split('@')[0]);
   };
 
+  /* دخول بحساب خارجي */
+  var social=EL('div','social');
+  var provs=Cloud.on? Cloud.providers() : [];
+  if(provs.length){
+    var or=EL('div','or'); or.innerHTML='<span>ولا</span>'; social.appendChild(or);
+    provs.forEach(function(pv){
+      var label = pv==='google' ? 'متابعة بحساب Google' : pv==='facebook' ? 'متابعة بحساب Facebook' : 'متابعة بـ'+pv;
+      var b=btn('btn btn-prov prov-'+pv, Icon('user')+'<span>'+label+'</span>', async function(){
+        b.disabled=true; var r=await Cloud.signInWithProvider(pv);
+        if(!r||!r.ok){ b.disabled=false; toast(r&&r.error? r.error : 'الدخول ما خدمش'); }
+      });
+      social.appendChild(b);
+    });
+  }
   var guest=btn('btn btn-ghost','نلعب كضيف بلا إيمايل',function(){ createProfile('guest','ضيف'); screenHome(); });
   var note=EL('p','muted'); note.style.fontSize='13px';
   note.textContent = Cloud.on
     ? 'ما فماش كلمة سرّ — كود يوصلك في الإيمايل كل مرّة. تنجم تلعب بلا حساب برضو.'
     : 'التسجيل محلّي على التليفون — ما فماش حساب ولا كلمة سرّ.';
-  render([box,form,step2,guest,note]);
+  render([box,form,step2,social,guest,note]);
   setTimeout(function(){ mail.focus(); },250);
 }
 
@@ -433,6 +447,12 @@ function boot(){
   var cur=lsGet(K_CUR,null);
   var ok=cur&&useProfile(cur);
   if(window.BG3D) BG3D.boot(!S || S.bg3d!==false);
+  /* رجعة من Google/Facebook */
+  if(Cloud.on && location.hash.indexOf('access_token=')>=0){
+    Cloud.captureFromUrl().then(function(u){
+      if(u && u.email){ afterLogin(u.email, u.name || u.email.split('@')[0]); }
+    });
+  }
   setTimeout(function(){
     var sp=$('#splash'); sp.classList.add('go');
     setTimeout(function(){ sp.classList.add('hidden'); },420);

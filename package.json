@@ -9,7 +9,8 @@
     "assets": "capacitor-assets generate --android",
     "apk:debug": "cd android && ./gradlew assembleDebug",
     "apk:release": "cd android && ./gradlew assembleRelease",
-    "aab:release": "cd android && ./gradlew bundleRelease"
+    "aab:release": "cd android && ./gradlew bundleRelease",
+    "test": "node qa/ui-test.js"
   },
   "dependencies": {
     "@capacitor-community/admob": "^7.0.3",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
-    "@capacitor/cli": "^7.6.11"
+    "@capacitor/cli": "^7.6.11",
+    "playwright": "^1.49.0"
   }
 }

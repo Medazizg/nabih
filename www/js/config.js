@@ -29,7 +29,11 @@ var CONFIG={
     anonKey:'sb_publishable_bvp1_n6ZjYLn8bnD88Y90A_hGl7bN7J',
     /* otp:false = الحسابات محلّية برك (اللعبة تخدم عادي).
        حطّو true بعد ما تركّب SMTP في Supabase، وقتها الدخول بالكود يخدم. */
-    otp:    true
+    otp:    true,
+    /* دخول بحسابات خارجية. زيد 'google' و/ولا 'facebook' كان بعد ما تفعّلهم
+       في Supabase → Authentication → Sign In / Providers، وتزيد روابط العودة
+       في URL Configuration. مثال: providers:['google'] */
+    providers: []
   },
 
   /* ---------- اللعبة ---------- */

@@ -12,6 +12,8 @@
 @font-face{font-family:'Baloo';src:url('../fonts/baloo-bhaijaan-2-latin-700-normal.woff2') format('woff2');font-weight:700;font-display:swap}
 
 :root{
+  /* تمنع المتصفّح من قلب الألوان آلياً في الوضع الليلي (كانت تخلّي الأيقونات بيضاء على أبيض) */
+  color-scheme: light;
   --violet:#6D3BF5; --violet-d:#4A22BC; --violet-l:#EFE8FF;
   --pink:#EC4899; --pink-d:#B32B6E;
   --gold:#F5A524; --gold-d:#C27A08; --on-gold:#2A1A00;
@@ -25,6 +27,7 @@
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font-family:inherit;color:inherit}   /* الأزرار ما ترثش لون النظام */
 html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
 body{
   background:radial-gradient(900px 500px at 50% -8%, #FFFFFF, var(--bg) 55%, var(--bg2));
@@ -61,7 +64,7 @@ body.playing #veil{background:linear-gradient(180deg, rgba(250,247,255,.90), rgb
 .btn-ghost{background:transparent;box-shadow:none;color:var(--muted);font-size:17px;min-height:48px}
 .btn-ghost:active{transform:none;background:rgba(109,59,245,.07)}
 .btn svg{width:22px;height:22px;flex:0 0 auto}
-.iconbtn{width:48px;height:48px;min-width:48px;border-radius:16px;border:none;background:var(--card);
+.iconbtn{width:48px;height:48px;min-width:48px;border-radius:16px;border:none;background:var(--card);color:var(--ink);
   display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 0 #DFD4F5, inset 0 2px 0 #fff;
   transition:transform var(--t-fast) var(--ease)}
 .iconbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #DFD4F5}
@@ -72,6 +75,14 @@ body.playing #veil{background:linear-gradient(180deg, rgba(250,247,255,.90), rgb
 .chip svg{width:18px;height:18px}
 .chip.on{background:linear-gradient(180deg,#8456FF,var(--violet));color:#fff;box-shadow:0 3px 0 var(--violet-d)}
 .chip:active{transform:translateY(2px)}
+.social{margin-top:6px}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px;margin:18px 0 10px}
+.or::before,.or::after{content:'';flex:1;height:1px;background:var(--line)}
+.btn-prov{background:#fff;color:var(--ink);box-shadow:0 5px 0 #DFD4F5, inset 0 2px 0 #fff;font-size:17px}
+.btn-prov svg{color:var(--muted)}
+.prov-google{border:2px solid #E6DEF7}
+.prov-facebook{background:#1877F2;color:#fff;box-shadow:0 5px 0 #0F5BC0}
+.prov-facebook svg{color:#fff}
 .input{width:100%;min-height:56px;padding:14px 16px;border-radius:var(--r-s);border:2px solid var(--line);
   background:#fff;font:inherit;font-size:17px;color:var(--ink);margin:8px 0}
 .input:focus{border-color:var(--violet);outline:none}
@@ -124,7 +135,7 @@ body.playing #veil{background:linear-gradient(180deg, rgba(250,247,255,.90), rgb
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 14px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .levels{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
-.lv{aspect-ratio:1;border:none;border-radius:20px;background:var(--card);display:flex;flex-direction:column;
+.lv{aspect-ratio:1;border:none;border-radius:20px;background:var(--card);color:var(--ink);display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:2px;font-family:'Baloo';font-weight:800;font-size:19px;color:var(--ink);
   cursor:pointer;position:relative;box-shadow:0 5px 0 #E4DAF8, inset 0 2px 0 #fff;transition:transform var(--t-fast) var(--ease)}
 .lv:active{transform:translateY(3px);box-shadow:0 2px 0 #E4DAF8}
@@ -144,6 +155,7 @@ body.playing #veil{background:linear-gradient(180deg, rgba(250,247,255,.90), rgb
 .howto{background:#fff;border-radius:var(--r-s);padding:10px 14px;font-size:14.5px;color:#4A4360;
   box-shadow:0 3px 0 #EDE5FB;margin-bottom:14px;display:flex;gap:9px;align-items:flex-start}
 .howto svg{width:19px;height:19px;flex:0 0 auto;color:var(--violet);margin-top:2px}
+.iconbtn svg,.pad button svg,.lv svg{color:currentColor}
 #area{display:grid;place-items:center;min-height:42vh;direction:ltr}
 #foot{margin-top:16px;direction:ltr}
 .pad{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
