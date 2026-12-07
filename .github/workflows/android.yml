@@ -41,6 +41,7 @@ jobs:
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/debug/app-debug.apk "dist/nabih-${{ github.run_number }}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/nabih-latest.apk"   # رابط ثابت لصفحة التحميل
 
       - name: Upload APK as a build artifact
         uses: actions/upload-artifact@v4
