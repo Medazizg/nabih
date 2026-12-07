@@ -1,0 +1,46 @@
+/* ============================================================
+   نبيه — إعدادات المشروع. بدّل هذا الملف برك، ما تلمسش بقية الكود.
+   Nabih — project configuration. Edit THIS file only.
+   ============================================================ */
+var CONFIG={
+
+  /* ---------- AdMob ----------
+     حالياً معرّفات الاختبار الرسمية متاع Google (تخدم بلا حساب).
+     بدّلهم بمعرّفاتك من https://apps.admob.com وحطّ testMode:false قبل النشر.
+     ولا تنسى تبدّل APPLICATION_ID في android/app/src/main/AndroidManifest.xml */
+  ads:{
+    /* testMode:true = إعلانات تجريبية (آمنة وقت التطوير).
+       حطّو false كان بعد ما التطبيق يتنشر في Play ويتوافق عليه حساب AdMob. */
+    testMode:   true,
+    appId:      'ca-app-pub-6764407260805084~1094558306',   /* نبيه — AdMob App ID */
+    rewardedId: 'ca-app-pub-6764407260805084/5495616556',   /* nabih-rewarded */
+    interId:    'ca-app-pub-6764407260805084/9375859654',   /* nabih-interstitial */
+    /* قواعد باش اللاعب ما يملّش */
+    firstAdAfterLevel: 8,
+    levelsBetweenAds:  5,
+    minSecondsBetweenAds: 150
+  },
+
+  /* ---------- Supabase ----------
+     عمّر الاثنين هاذم من: Supabase Dashboard → Project Settings → API
+     خليهم فارغين = اللعبة تخدم محلّي برك (بلا نت، بلا حساب). */
+  supabase:{
+    url:    'https://ockpofpwlcpqnuuikfnd.supabase.co',
+    anonKey:'sb_publishable_bvp1_n6ZjYLn8bnD88Y90A_hGl7bN7J',
+    /* otp:false = الحسابات محلّية برك (اللعبة تخدم عادي).
+       حطّو true بعد ما تركّب SMTP في Supabase، وقتها الدخول بالكود يخدم. */
+    otp:    true
+  },
+
+  /* ---------- اللعبة ---------- */
+  game:{
+    name:'نبيه',
+    nameLatin:'Nabih',
+    tagline:'1000 مستوى يحرّك العقل',
+    totalLevels:1000,
+    coinsStart:60,
+    priceHint:12,
+    priceSolve:45,
+    adReward:30
+  }
+};

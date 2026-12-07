@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">نبيه</string>
+    <string name="title_activity_main">نبيه</string>
+    <string name="package_name">com.mashop.nabih</string>
+    <string name="custom_url_scheme">com.mashop.nabih</string>
+</resources>
