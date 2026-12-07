@@ -289,6 +289,12 @@ function screenAuth(){
     afterLogin(mail.value.trim().toLowerCase(), name.value.trim()||mail.value.split('@')[0]);
   };
 
+  /* دخول خاصّ لماما */
+  var momBtn=null;
+  if(CONFIG.mom && CONFIG.mom.enabled){
+    momBtn=btn('btn btn-mom', IconFill('star')+'<span>دخول ماما '+CONFIG.mom.name+'</span>', openMomLogin);
+  }
+
   /* دخول بحساب خارجي */
   var social=EL('div','social');
   var provs=Cloud.on? Cloud.providers() : [];
@@ -310,8 +316,49 @@ function screenAuth(){
   note.textContent = Cloud.on
     ? 'ما فماش كلمة سرّ — كود يوصلك في الإيمايل كل مرّة. تنجم تلعب بلا حساب برضو.'
     : 'التسجيل محلّي على التليفون — ما فماش حساب ولا كلمة سرّ.';
-  render([box,form,step2,social,guest,note]);
+  render(momBtn? [box,momBtn,form,step2,social,guest,note] : [box,form,step2,social,guest,note]);
   setTimeout(function(){ mail.focus(); },250);
+}
+
+/* --- دخول ماما --- */
+function openMomLogin(){
+  var M=CONFIG.mom;
+  var p=EL('p','muted','اكتب كلمة السرّ باش تدخل.');
+  var l=EL('label','label','الاسم'); l.setAttribute('for','mom-name');
+  var nm=EL('input','input'); nm.id='mom-name'; nm.value=M.name; nm.readOnly=true;
+  var l2=EL('label','label','كلمة السرّ'); l2.setAttribute('for','mom-pass');
+  var pw=EL('input','input'); pw.id='mom-pass'; pw.type='password'; pw.autocomplete='current-password';
+  pw.placeholder='كلمة السرّ'; pw.style.cssText+='text-align:center;letter-spacing:4px';
+  var err=EL('div','err');
+  var go=btn('btn btn-primary',Icon('play')+'<span>ادخلي</span>',function(){
+    if(pw.value.trim().toLowerCase() !== String(M.password).toLowerCase()){
+      err.textContent='كلمة السرّ موش صحيحة'; pw.value=''; pw.focus(); buzz(25); return;
+    }
+    closeSheet();
+    createProfile('mom-'+String(M.name), M.name);
+    if(M.coins) S.coins=Math.max(S.coins, M.coins);
+    if(M.freePlay) S.free=true;
+    saveGame(); beep(660,.12); setTimeout(function(){ beep(880,.18); },130);
+    welcomeMom();
+  });
+  pw.onkeydown=function(e){ if(e.key==='Enter') go.click(); };
+  var cancel=btn('btn btn-ghost','رجوع',closeSheet);
+  openSheet(sheet('أهلا ماما '+M.name,[p,l,nm,l2,pw,err],[go,cancel]));
+  setTimeout(function(){ pw.focus(); },250);
+}
+function welcomeMom(){
+  var M=CONFIG.mom;
+  confetti();
+  var box=EL('div','momcard');
+  box.innerHTML='<div class="momheart">❤</div>';
+  var h=EL('h2',null,M.title);
+  var p=EL('p','muted',M.message);
+  var go=btn('btn btn-primary',Icon('play')+'<span>يالاه نلعبو</span>',function(){
+    closeSheet(); startLevel(Math.min(S.unlocked,APP.total));
+  });
+  var later=btn('btn','شوف المستويات',function(){ closeSheet(); openMap(); });
+  openSheet(sheet(null,[box,h,p],[go,later]));
+  screenHome();
 }
 
 /* --- home --- */
