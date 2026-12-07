@@ -23,7 +23,8 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      # ubuntu-latest already ships the Android SDK (ANDROID_HOME is set),
+      # so no setup-android step is needed.
 
       - name: Sync web assets into the Android project
         run: npx cap sync android
