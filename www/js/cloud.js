@@ -63,8 +63,10 @@ var Cloud={
 
   /* 2.b) دخول بحساب خارجي (Google / Facebook) */
   providers:function(){ return (CONFIG.supabase.providers||[]).filter(Boolean); },
+  isNative:function(){ try{ return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }catch(e){ return false; } },
   oauthUrl:function(provider){
-    var redirect = location.origin + location.pathname;
+    /* في التطبيق: رابط عميق يرجّعنا للعبة. في الويب: نفس الصفحة */
+    var redirect = this.isNative() ? 'nabih://auth' : (location.origin + location.pathname);
     return this._url('/auth/v1/authorize?provider=' + encodeURIComponent(provider) +
                      '&redirect_to=' + encodeURIComponent(redirect));
   },
@@ -82,8 +84,8 @@ var Cloud={
     }catch(e){ return { ok:false, error:'ما نجّمناش نفتحو صفحة الدخول' }; }
   },
   /* يلتقط الجلسة من الرابط بعد ما يرجع من Google/Facebook */
-  captureFromUrl:async function(){
-    var h = location.hash || '';
+  captureFromUrl:async function(urlStr){
+    var h = urlStr ? ('#' + (urlStr.split('#')[1] || '')) : (location.hash || '');
     if(h.indexOf('access_token=') < 0) return false;
     var q = new URLSearchParams(h.replace(/^#/,''));
     this.token = q.get('access_token');
@@ -94,7 +96,7 @@ var Cloud={
         var u = await r.json();
         this.userId = u.id; this.email = u.email || (u.user_metadata && u.user_metadata.email) || '';
         this._save(Number(q.get('expires_in')) || 3600);
-        history.replaceState(null, '', location.pathname + location.search);
+        if(!urlStr) history.replaceState(null, '', location.pathname + location.search);
         return { email:this.email, name:(u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || '' };
       }
     }catch(e){}

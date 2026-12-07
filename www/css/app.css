@@ -80,6 +80,9 @@ body.playing #veil{background:linear-gradient(180deg, rgba(250,247,255,.90), rgb
 .or::before,.or::after{content:'';flex:1;height:1px;background:var(--line)}
 .btn-prov{background:#fff;color:var(--ink);box-shadow:0 5px 0 #DFD4F5, inset 0 2px 0 #fff;font-size:17px}
 .btn-prov svg{color:var(--muted)}
+.provlogo{width:22px;height:22px;flex:0 0 auto;display:block}
+.fbmark{width:24px;height:24px;flex:0 0 auto;display:grid;place-items:center;background:#fff;color:#1877F2;
+  border-radius:50%;font-family:'Baloo';font-weight:800;font-size:17px;line-height:1}
 .prov-google{border:2px solid #E6DEF7}
 .prov-facebook{background:#1877F2;color:#fff;box-shadow:0 5px 0 #0F5BC0}
 .prov-facebook svg{color:#fff}

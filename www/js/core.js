@@ -296,7 +296,9 @@ function screenAuth(){
     var or=EL('div','or'); or.innerHTML='<span>ولا</span>'; social.appendChild(or);
     provs.forEach(function(pv){
       var label = pv==='google' ? 'متابعة بحساب Google' : pv==='facebook' ? 'متابعة بحساب Facebook' : 'متابعة بـ'+pv;
-      var b=btn('btn btn-prov prov-'+pv, Icon('user')+'<span>'+label+'</span>', async function(){
+      var mark = pv==='google' ? '<img class="provlogo" src="assets/google.png" alt="" width="22" height="22">'
+               : pv==='facebook' ? '<span class="fbmark">f</span>' : Icon('user');
+      var b=btn('btn btn-prov prov-'+pv, mark+'<span>'+label+'</span>', async function(){
         b.disabled=true; var r=await Cloud.signInWithProvider(pv);
         if(!r||!r.ok){ b.disabled=false; toast(r&&r.error? r.error : 'الدخول ما خدمش'); }
       });
@@ -428,6 +430,18 @@ function nativeInit(){
   var P=window.Capacitor.Plugins;
   try{ if(P.StatusBar){ P.StatusBar.setBackgroundColor({ color:'#6D3BF5' }); P.StatusBar.setStyle({ style:'DARK' }); } }catch(e){}
   try{ if(P.SplashScreen) setTimeout(function(){ P.SplashScreen.hide(); },700); }catch(e){}
+  /* رجعة الدخول بحساب خارجي عبر الرابط العميق nabih://auth */
+  try{
+    if(P.App) P.App.addListener('appUrlOpen', function(data){
+      if(!data || !data.url || data.url.indexOf('access_token=') < 0) return;
+      try{ if(P.Browser) P.Browser.close(); }catch(e){}
+      Cloud.captureFromUrl(data.url).then(function(u){
+        if(u && u.email) afterLogin(u.email, u.name || u.email.split('@')[0]);
+        else toast('ما نجّمناش نكملو الدخول');
+      });
+    });
+  }catch(e){}
+
   /* hardware back button: sheet -> game -> map -> home -> exit */
   try{
     if(P.App) P.App.addListener('backButton',function(){

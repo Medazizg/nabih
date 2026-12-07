@@ -33,7 +33,7 @@ var CONFIG={
     /* دخول بحسابات خارجية. زيد 'google' و/ولا 'facebook' كان بعد ما تفعّلهم
        في Supabase → Authentication → Sign In / Providers، وتزيد روابط العودة
        في URL Configuration. مثال: providers:['google'] */
-    providers: []
+    providers: ['google']
   },
 
   /* ---------- اللعبة ---------- */
