@@ -8,6 +8,8 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -35,11 +37,28 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK
+      - name: Rename APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/nabih-${{ github.run_number }}.apk"
+
+      - name: Upload APK as a build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: alf-loghz-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: nabih-apk
+          path: dist/*.apk
+
+      # Also publish it as a Release, so the APK can be downloaded
+      # straight onto a phone from the releases page.
+      - name: Publish the APK as a release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: نبيه — build ${{ github.run_number }}
+          body: |
+            APK متاع نبيه (نسخة تجريبية/debug).
+            نزّلو من التليفون وثبّتو مباشرة — لازم تسمح بالتثبيت من مصادر غير معروفة.
+          files: dist/*.apk
 
   # To publish on Google Play, add these repository secrets and switch to this job:
   #   KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
