@@ -76,7 +76,8 @@ body.playing #veil{background:linear-gradient(180deg, rgba(250,247,255,.90), rgb
 .chip.on{background:linear-gradient(180deg,#8456FF,var(--violet));color:#fff;box-shadow:0 3px 0 var(--violet-d)}
 .chip:active{transform:translateY(2px)}
 .btn-mom{background:linear-gradient(180deg,#FF8FC0,var(--pink));color:#fff;box-shadow:0 6px 0 var(--pink-d), inset 0 2px 0 rgba(255,255,255,.35);font-size:19px}
-.btn-mom svg{color:#FFE5F1}
+.mommark{width:27px;height:27px;flex:0 0 auto;border-radius:50%;background:#fff;display:grid;place-items:center}
+.mommark svg{width:16px;height:16px;color:var(--pink)}
 .momcard{display:grid;place-items:center;margin:4px 0 10px}
 .momheart{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;font-size:40px;color:#fff;
   background:linear-gradient(180deg,#FF8FC0,var(--pink));box-shadow:0 8px 0 var(--pink-d);animation:beat 1.6s ease-in-out infinite}

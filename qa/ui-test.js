@@ -51,7 +51,7 @@ async function audit(p) {
         const sr = svg.getBoundingClientRect();
         if (sr.width < 6 || sr.height < 6) out.tiny.push(name + ' (svg ' + Math.round(sr.width) + 'x' + Math.round(sr.height) + ')');
         const stroke = getComputedStyle(svg).color || getComputedStyle(el).color;
-        const c = ratio(stroke, bgOf(el));
+        const c = ratio(stroke, bgOf(svg.parentElement || el));   /* خلفية العنصر اللي فيه الأيقونة */
         if (c < MIN) out.invisible.push(name + ' تباين ' + c.toFixed(1) + ':1');
       }
       if (r.height < 40 && r.height > 0 && !/tube|nc\b/.test(name)) out.small.push(name + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));

@@ -292,7 +292,7 @@ function screenAuth(){
   /* دخول خاصّ لماما */
   var momBtn=null;
   if(CONFIG.mom && CONFIG.mom.enabled){
-    momBtn=btn('btn btn-mom', IconFill('star')+'<span>دخول ماما '+CONFIG.mom.name+'</span>', openMomLogin);
+    momBtn=btn('btn btn-mom', '<span class="mommark">'+IconFill('star')+'</span><span>دخول ماما '+CONFIG.mom.name+'</span>', openMomLogin);
   }
 
   /* دخول بحساب خارجي */
