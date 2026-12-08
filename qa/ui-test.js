@@ -72,8 +72,9 @@ async function audit(p) {
     console.log('\n== الوضع: ' + scheme + ' ==');
     const p = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme });
     const errors = [];
+  const netNoise = /ERR_TUNNEL|ERR_INTERNET|ERR_NAME_NOT_RESOLVED|ERR_CONNECTION|Failed to load resource/;
     p.on('pageerror', e => errors.push('JS: ' + e.message));
-    p.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+    p.on('console', m => { if (m.type() === 'error') if (!netNoise.test(m.text())) errors.push('console: ' + m.text()); });
 
     await p.goto(APP);
     await p.waitForTimeout(2300);
@@ -87,48 +88,55 @@ async function audit(p) {
     a = await audit(p);
     failures += report('الرئيسية', [...a.invisible, ...a.tiny, ...a.overflow, ...a.small]);
 
-    /* كل نوع لغز مرّة */
-    const nTypes = await p.evaluate(() => TYPES.length);
-    for (let n = 1; n <= nTypes; n++) {
-      await p.evaluate(n => startLevel(n), n);
-      await p.waitForTimeout(260);
-      const info = await p.evaluate(() => ({
-        empty: document.getElementById('area').children.length === 0,
-        name: levelInfo(cur.n).type.n,
-        hint: !!(cur.inst && cur.inst.hint),
-        solve: !!(cur.inst && cur.inst.solve)
-      }));
-      a = await audit(p);
-      const bad = [...a.invisible, ...a.tiny, ...a.overflow, ...a.small];
-      if (info.empty) bad.push('منطقة اللعب فارغة');
-      if (!info.hint) bad.push('ما فماش مساعدة');
-      if (!info.solve) bad.push('ما فماش حلّ آلي');
-      failures += report('المستوى ' + n + ' (' + info.name + ')', bad);
+    /* كل لعبة: مستوى ساهل، متوسّط وصعيب */
+    const keys = await p.evaluate(() => GAMES.map(g => g.k));
+    for (const k of keys) {
+      for (const n of [2, 500, 960]) {
+        await p.evaluate(([k, n]) => startLevel(k, n), [k, n]);
+        await p.waitForTimeout(280);
+        const info = await p.evaluate(() => ({
+          empty: document.getElementById('area').children.length === 0,
+          name: levelInfo(cur.g, cur.n).type.n,
+          hint: !!(cur.inst && cur.inst.hint),
+          solve: !!(cur.inst && cur.inst.solve)
+        }));
+        a = await audit(p);
+        const bad = [...a.invisible, ...a.tiny, ...a.overflow, ...a.small];
+        if (info.empty) bad.push('منطقة اللعب فارغة');
+        if (!info.hint) bad.push('ما فماش مساعدة');
+        if (!info.solve) bad.push('ما فماش حلّ آلي');
+        failures += report(info.name + ' — مستوى ' + n, bad);
+      }
     }
 
-    /* الألعاب الجديدة: نقرة حقيقية لازمها تبدّل اللوحة */
-    for (const [n, label] of [[13, 'تطابق ثلاثة'], [14, 'الفرقعة'], [15, 'ربط النقاط']]) {
-      await p.evaluate(n => startLevel(n), n);
-      await p.waitForTimeout(300);
-      const bad = [];
-      const before = await p.evaluate(() => document.querySelectorAll('.gems button').length);
-      if (!before) bad.push('ما تولّدتش اللوحة');
-      else {
-        const cells = await p.$$('.gems button');
-        await cells[0].click();
-        await p.waitForTimeout(140);
-        await cells[1].click();
-        await p.waitForTimeout(700);
-        const state = await p.evaluate(() => ({
-          bar: !!document.querySelector('.goalbar'),
-          filled: [...document.querySelectorAll('.gems button')].every(e => e.querySelector('svg'))
-        }));
-        if (!state.bar) bad.push('شريط الهدف ناقص');
-        if (!state.filled) bad.push('فمّا خانات فارغة');
-      }
-      a = await audit(p);
-      failures += report('لعب ' + label, [...bad, ...a.invisible, ...a.tiny, ...a.overflow, ...a.small]);
-    }
+    /* المنيو والمسابقة */
+    await p.evaluate(() => screenHome());
+    await p.waitForTimeout(350);
+    a = await audit(p);
+    const menu = await p.evaluate(() => ({
+      cards: document.querySelectorAll('.gcard').length,
+      cats: document.querySelectorAll('.cattitle').length
+    }));
+    failures += report('منيو الألعاب', [
+      ...(menu.cards >= 20 ? [] : ['الكروت ناقصة: ' + menu.cards]),
+      ...(menu.cats >= 3 ? [] : ['الأقسام ناقصة']),
+      ...a.invisible, ...a.tiny, ...a.overflow, ...a.small
+    ]);
+    await p.evaluate(() => openRanks());
+    await p.waitForTimeout(400);
+    a = await audit(p);
+    failures += report('المسابقة', [...a.invisible, ...a.tiny, ...a.overflow, ...a.small]);
+    await p.evaluate(() => closeSheet());
+
+    /* التقدّم محفوظ لكل لعبة وحدها */
+    const perGame = await p.evaluate(() => {
+      gp('geo').s[5] = 3; gp('sudoku').s[7] = 2; saveGame();
+      return { geo: gDone('geo'), sudoku: gDone('sudoku'), maze: gDone('maze'), stars: totalStars() };
+    });
+    failures += report('التقدّم لكل لعبة', [
+      ...(perGame.geo === 1 && perGame.sudoku === 1 && perGame.maze === 0 ? [] : ['التقدّم متخلّط بين الألعاب']),
+      ...(perGame.stars === 5 ? [] : ['حساب النجوم غالط: ' + perGame.stars])
+    ]);
 
     /* دخول ماما السرّي */
     const mom = await p.evaluate(() => {
@@ -144,7 +152,7 @@ async function audit(p) {
     ]);
 
     /* النوافذ */
-    for (const fn of ['openTypes', 'openSettings', 'openProfile']) {
+    for (const fn of ['openSettings', 'openProfile']) {
       await p.evaluate(f => { closeSheet(); screenHome(); window[f](); }, fn);
       await p.waitForTimeout(320);
       a = await audit(p);

@@ -118,11 +118,15 @@ var Cloud={
   /* 4) يحفظ داتا اللاعب (upsert) */
   push:async function(state,name){
     if(!this.on||!this.token||!this.userId) return false;
+    var stars=0, done=0, g=state.g||{};
+    for(var k in g){ var sm=g[k].s||{}; for(var n in sm){ stars+=sm[n]; done++; } }
     var body=[{
       id:this.userId, email:this.email, name:name||null,
       coins:state.coins|0, unlocked:state.unlocked|0,
-      stars_total:Object.keys(state.stars||{}).reduce(function(a,k){ return a+state.stars[k]; },0),
-      levels_done:Object.keys(state.stars||{}).length,
+      stars_total:stars, levels_done:done,
+      week_tag:weekTag(), week_score:(state.wk&&state.wk.s)|0,
+      month_tag:monthTag(), month_score:(state.mo&&state.mo.s)|0,
+      avatar:(state.avatar||null),
       progress:state, updated_at:new Date().toISOString()
     }];
     try{
@@ -140,5 +144,45 @@ var Cloud={
         { headers:this._headers(!!this.token) });
       return r.ok? await r.json() : [];
     }catch(e){ return []; }
+  },
+
+  /* 6) ترتيب الأسبوع / الشهر */
+  ranks:async function(kind,limit){
+    if(!this.on) return [];
+    var view = kind==='month' ? 'rank_month' : kind==='all' ? 'leaderboard' : 'rank_week';
+    var sel  = kind==='all' ? 'name,stars_total,levels_done' : 'name,avatar,score,levels_done,crowns';
+    var ord  = kind==='all' ? 'stars_total.desc' : 'score.desc';
+    try{
+      var r=await fetch(this._url('/rest/v1/'+view+'?select='+sel+'&order='+ord+'&limit='+(limit||50)),
+        { headers:this._headers(!!this.token) });
+      if(!r.ok) return [];
+      var rows=await r.json();
+      return rows.map(function(x){ return { name:x.name, avatar:x.avatar||null,
+        score:(x.score!=null?x.score:x.stars_total)|0, done:x.levels_done|0, crowns:x.crowns|0 }; });
+    }catch(e){ return []; }
+  },
+
+  /* 7) ملك الأسبوع اللي فات */
+  king:async function(){
+    if(!this.on) return null;
+    try{
+      var r=await fetch(this._url('/rest/v1/king_last_week?select=name,avatar,score&limit=1'),
+        { headers:this._headers(!!this.token) });
+      if(!r.ok) return null;
+      var rows=await r.json();
+      return rows[0]||null;
+    }catch(e){ return null; }
   }
 };
+
+/* وسم الأسبوع/الشهر بتوقيت تونس — الأسبوع يبدا نهار الاثنين */
+function tunisNow(){ return new Date(Date.now()+ (new Date().getTimezoneOffset()+60)*60000); }
+function weekTag(){
+  var d=tunisNow(), t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+  var day=(t.getUTCDay()+6)%7;                       /* الاثنين = 0 */
+  t.setUTCDate(t.getUTCDate()-day+3);                /* الخميس متاع نفس الأسبوع */
+  var first=new Date(Date.UTC(t.getUTCFullYear(),0,4));
+  var wk=1+Math.round(((t-first)/86400000 - 3 + ((first.getUTCDay()+6)%7))/7);
+  return t.getUTCFullYear()+'-W'+(wk<10?'0':'')+wk;
+}
+function monthTag(){ var d=tunisNow(); return d.getFullYear()+'-'+(d.getMonth()<9?'0':'')+(d.getMonth()+1); }

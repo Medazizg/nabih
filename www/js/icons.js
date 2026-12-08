@@ -42,7 +42,18 @@ var ICON_PATHS={
   g_simon:'M4 13a8 8 0 0 1 16 0M7 17a5 5 0 0 1 10 0M11 21h2',
   g_match3:'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5zM10 7.5h4M7.5 10v4',
   g_blast:'M12 3l2.2 4.6L19 9l-3.6 3.3.9 4.9L12 14.9 7.7 17.2l.9-4.9L5 9l4.8-1.4zM4 20l2-1M20 20l-2-1M12 21v-2',
-  g_dots:'M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01M6 6h6v6h6'
+  g_dots:'M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01M6 6h6v6h6',
+  g_words:'M4 7V5h16v2M12 5v14M9 19h6',
+  g_know:'M12 3l9 5-9 5-9-5zM5 10.5V16c0 1.7 3.1 3 7 3s7-1.3 7-3v-5.5',
+  g_anagram:'M4 15h4l2-6 2 6h4M6 9h.01M18 15h.01M3 5h18v14H3z',
+  g_missing:'M5 12h4M11 12h2M15 12h4M4 6h16v12H4zM13 9v6',
+  g_wordsearch:'M4 4h16v16H4zM8 8l8 8M8 16l8-8M4 10h16M10 4v16',
+  g_history:'M12 7v5l3 2M3 12a9 9 0 1 0 2.6-6.4M3 4v4h4',
+  g_geo:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18',
+  g_bio:'M8 3c0 5 8 5 8 10s-8 5-8 8M16 3c0 3-2.6 4.3-5 5M8 13c2.4.7 5 2 5 5M7 7h10M7 17h10',
+  g_general:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.3 9.5a2.8 2.8 0 1 1 3.7 2.6c-.6.3-1 .9-1 1.6v.3M12 17h.01',
+  cup:'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M10 17h4M9 21h6M12 13v4',
+  crown:'M4 18h16M5 18l-1.5-9L9 12l3-6 3 6 5.5-3L19 18z'
 };
 /* filled symbol shapes used by the memory game (distinct silhouettes, not emoji) */
 var SYMBOLS=[

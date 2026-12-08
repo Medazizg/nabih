@@ -8,7 +8,7 @@ function ri(r,n){ return Math.floor(r()*n); }
 function pick(r,a){ return a[ri(r,a.length)]; }
 function range(n){ var a=[]; for(var i=0;i<n;i++) a.push(i); return a; }
 function shuffled(r,a){ var b=a.slice(); for(var i=b.length-1;i>0;i--){ var j=ri(r,i+1); var t=b[i]; b[i]=b[j]; b[j]=t; } return b; }
-function diff(idx){ return Math.min(1, idx/80); }
+function diff(idx){ return Math.min(1, idx/900); }  /* 1000 مستوى: الصعوبة تطلع بالشويّة */
 
 /* ---------------- 1. sudoku ---------------- */
 function sudokuOk(g,N,bw,bh,pos,v){
@@ -414,7 +414,7 @@ function bgDrop(b,cols,rows,r,colors,target){
 }
 function genBlast(r,idx){
   var t=diff(idx);
-  var cols = t<.5?7:8, rows = t<.35?7:8;
+  var cols = 7, rows = t<.35?7 : t<.7?8 : 9;   /* 7 أعمدة باش الخانة تبقى كبيرة للصبع */
   var colors=Math.min(6, 4+Math.round(t*2));
   var b=new Array(cols*rows), i;
   for(i=0;i<b.length;i++) b[i]=ri(r,colors);
@@ -422,8 +422,8 @@ function genBlast(r,idx){
   var n=0; for(i=0;i<b.length;i++) if(b[i]===target) n++;
   if(n<6){ for(i=0;i<6;i++) b[ri(r,b.length)]=target; }
   if(!bgBest(b,cols,rows,target).length){ b[1]=target; b[0]=target; }
-  var goal=16+Math.round(t*30);
-  var moves=Math.max(15, Math.round(goal/1.5)+7);
+  var goal=16+Math.round(t*24);
+  var moves=Math.max(16, Math.round(goal/1.15)+9);
   return { cols:cols, rows:rows, colors:colors, target:target, goal:goal, moves:moves, board:b };
 }
 
@@ -455,6 +455,15 @@ function dtLongest(b,cols,rows,cap){
   }
   return best;
 }
+/* كي ما تبقاش حتى نقطتين جنب بعضهم، نخلطو اللوحة من جديد */
+function dtReroll(b,cols,rows,r,colors){
+  var tries=0,i;
+  do{
+    for(i=0;i<b.length;i++) b[i]=ri(r,colors);
+    tries++;
+  } while(tries<40 && dtLongest(b,cols,rows,8000).length<2);
+  return b;
+}
 function genDots(r,idx){
   var t=diff(idx);
   var n = t<.4?6:7;
@@ -462,7 +471,7 @@ function genDots(r,idx){
   var b=new Array(n*n), i;
   for(i=0;i<b.length;i++) b[i]=ri(r,colors);
   if(dtLongest(b,n,n,8000).length<2){ b[1]=b[0]; }
-  var goal=20+Math.round(t*28);
-  var moves=Math.max(14, Math.round(goal/2.3)+7);
+  var goal=20+Math.round(t*24);
+  var moves=Math.max(15, Math.round(goal/1.55)+9);
   return { cols:n, rows:n, colors:colors, goal:goal, moves:moves, board:b };
 }

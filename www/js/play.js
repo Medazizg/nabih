@@ -4,11 +4,14 @@
 var PUZZLES={};
 var cur=null;
 
-function startLevel(n){
-  var info=levelInfo(n);
-  cur={ info:info, n:n, hints:0, used:false, done:false, inst:null };
-  var h=hud(true, openMap, '<b>المستوى '+n+'</b><small>'+info.type.n+'</small>');
-  h.insertBefore(btn('iconbtn',Icon('restart'),function(){ startLevel(n); }), h.lastChild);
+function startLevel(g,n){
+  if(typeof g==='number'){ n=g; g=(cur&&cur.g)||(mapGame||GAMES[0].k); }
+  if(n>APP.total) n=APP.total;
+  var info=levelInfo(g,n);
+  cur={ info:info, g:g, n:n, hints:0, used:false, done:false, inst:null };
+  S.last=g; mapGame=g; saveGame();
+  var h=hud(true, openMap, '<b>'+info.type.n+' '+n+'</b><small>'+'صعوبة '+Math.max(1,Math.round(n/APP.total*10))+' / 10</small>');
+  h.insertBefore(btn('iconbtn',Icon('restart'),function(){ startLevel(g,n); }), h.lastChild);
   var how=EL('div','howto'); how.innerHTML=Icon('info')+'<div>'+info.type.how+'</div>';
   var area=EL('div'); area.id='area';
   var foot=EL('div'); foot.id='foot';
@@ -18,7 +21,7 @@ function startLevel(n){
   tools.append(bHint,bSolve);
   render([h,how,area,foot,tools]);
   document.body.classList.add('playing');
-  var api={ win:function(stars,msg){ finish(n,stars,msg); }, toast:toast, lose:function(m){ toast(m); } };
+  var api={ win:function(stars,msg){ finish(g,n,stars,msg); }, toast:toast, lose:function(m){ toast(m); } };
   cur.inst=PUZZLES[info.type.k](mulberry(info.seed), info.idx, $('#area'), $('#foot'), api)||{};
 }
 async function askHint(){
@@ -46,26 +49,29 @@ function askSolve(){
 }
 function doSolve(){ cur.used=true; cur.inst.solve(); }
 
-function finish(n,stars,msg){
+function finish(g,n,stars,msg){
+  if(typeof g==='number'){ msg=stars; stars=n; n=g; g=(cur&&cur.g)||GAMES[0].k; }
   if(!cur||cur.done) return;
   cur.done=true;
   stars=cur.used?1:Math.max(1,Math.min(3,Math.round(stars)));
-  var first=!S.stars[n];
-  if((S.stars[n]||0)<stars) S.stars[n]=stars;
-  if(S.unlocked<=n) S.unlocked=Math.min(APP.total,n+1);
+  var P=gp(g), first=!P.s[n];
+  if((P.s[n]||0)<stars) P.s[n]=stars;
+  if(P.u<=n) P.u=Math.min(APP.total,n+1);
   S.played++; S.sinceAd++;
+  var pts=addCompScore(n,stars,first);
   var gain=first?(6+(stars-1)*2):2;
   S.coins+=gain; saveGame(); syncSoon();
   buzz(35); chime(); confetti();
   var st=EL('div','stars');
   for(var i=0;i<3;i++){ var w=EL('span'); w.innerHTML=IconFill('star'); var svg=w.firstChild;
     if(i<stars) svg.setAttribute('class','on'); st.appendChild(svg); }
-  var rw=EL('div','reward'); rw.innerHTML=Icon('coin')+'<span>+'+gain+' عملة</span>';
+  var rw=EL('div','reward'); rw.innerHTML=Icon('coin')+'<span>+'+gain+' عملة</span>'+
+    (pts?'<span class="pts">'+Icon('cup')+'+'+pts+' نقطة</span>':'');
   var p=EL('p','muted',msg||('سكّرت المستوى '+n));
   var next=btn('btn btn-primary',Icon('play')+'<span>'+(n<APP.total?'المستوى الجاي':'كمّلت الـ1000! 🏆')+'</span>', async function(){
     closeSheet();
     await Ads.interstitial();
-    if(n<APP.total) startLevel(n+1); else screenHome();
+    if(n<APP.total) startLevel(g,n+1); else screenHome();
   });
   var map=btn('btn',Icon('grid')+'<span>المستويات</span>',function(){ closeSheet(); openMap(); });
   openSheet(sheet('برافو!',[st,rw,p],[next,map]));
@@ -648,7 +654,7 @@ function gemSVG(c){
 function gemsGrid(cols,n,onTap){
   var wrap=EL('div','gems'), cells=[], i;
   wrap.style.gridTemplateColumns='repeat('+cols+',1fr)';
-  wrap.style.maxWidth=Math.min(cols*62,360)+'px';
+  wrap.style.maxWidth=Math.min(cols*62,382)+'px';
   for(i=0;i<n;i++)(function(i){
     var e=EL('button'); e.setAttribute('aria-label','قطعة'); e.dataset.i=i;
     e.onclick=function(){ onTap(i); };
@@ -672,7 +678,7 @@ function paintGoal(bar,got,goal,left,icon){
 function movesStars(used,allowed){ var k=1-used/allowed; return k>=.34?3:(k>=.1?2:1); }
 function outOfMoves(){
   var p=EL('p','muted','خلصت الحركات. عاود المستوى ولا شوف الحلّ.');
-  var a=btn('btn btn-primary',Icon('restart')+'<span>عاود</span>',function(){ closeSheet(); startLevel(cur.n); });
+  var a=btn('btn btn-primary',Icon('restart')+'<span>عاود</span>',function(){ closeSheet(); startLevel(cur.g,cur.n); });
   var b=btn('btn btn-gold',Icon('flag')+'<span>ورّيني الحلّ</span>',function(){ closeSheet(); askSolve(); });
   var c=btn('btn btn-ghost','المستويات',function(){ closeSheet(); openMap(); });
   openSheet(sheet('قربت!',[p],[a,b,c]));
@@ -860,7 +866,11 @@ PUZZLES.dots=function(r,idx,area,foot,api){
     for(i=0;i<ks.length;i++) b[ks[i]]=-1;
     path=[]; loop=false; busy=true;
     beep(620,.1); buzz(16); paint();
-    setTimeout(function(){ m3Drop(b,cols,rows,r,C); paint(); busy=false; check(); },180);
+    setTimeout(function(){
+      m3Drop(b,cols,rows,r,C);
+      if(dtLongest(b,cols,rows,8000).length<2){ dtReroll(b,cols,rows,r,C); toast('ما بقاتش نقاط جنب بعضهم — خلطنا من جديد'); }
+      paint(); busy=false; check();
+    },180);
   }
   function tapCell(i){
     if(moved) return;

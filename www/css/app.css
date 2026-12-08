@@ -349,3 +349,90 @@ td.clue i{font-style:normal;display:inline-block;min-width:15px;text-align:cente
 .goalbar .gfill{display:block;height:100%;width:0;border-radius:999px;
   background:linear-gradient(90deg,var(--violet),var(--pink));transition:width var(--t) var(--ease)}
 .goalbar.low .gmoves{color:var(--red)}
+
+/* ===== منيو الألعاب ===== */
+.homehead{text-align:center;margin:4px 0 14px;background:var(--card);border-radius:var(--r);padding:12px 14px;box-shadow:0 4px 0 var(--line)}
+.homehead b{display:block;font-family:'Baloo';font-size:26px;color:var(--violet)}
+.homehead span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.cattitle{display:flex;align-items:center;gap:8px;margin:22px 0 10px;font-family:'Baloo';font-size:17px;color:var(--ink)}
+.cattitle svg{width:20px;height:20px;color:var(--violet);flex:0 0 auto}
+.cattitle i{margin-inline-start:auto;font-style:normal;font-size:12px;color:var(--muted);
+  background:var(--bg2);border-radius:999px;padding:2px 9px}
+.gcards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gcard{background:var(--card);border-radius:var(--r);padding:14px 12px 12px;box-shadow:0 4px 0 var(--line);
+  display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--ink);border:2px solid transparent;
+  transition:transform var(--t-fast) var(--ease),box-shadow var(--t-fast)}
+.gcard:active{transform:translateY(2px);box-shadow:0 2px 0 var(--line)}
+.gcard.started{border-color:var(--violet-l)}
+.gcard .gci{width:40px;height:40px;border-radius:14px;background:var(--violet-l);display:grid;place-items:center;color:var(--violet)}
+.gcard .gci svg{width:23px;height:23px}
+.gcard .gcn{font-family:'Baloo';font-size:15px;line-height:1.2;text-align:center}
+.gcard .gcp{display:block;width:100%;height:6px;border-radius:999px;background:var(--bg2);overflow:hidden}
+.gcard .gcp i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--violet),var(--pink))}
+.gcard .gcs{font-size:11px;color:var(--muted);direction:ltr;unicode-bidi:isolate}
+/* بانر ملك الأسبوع */
+.king{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#FFF4DF,#FFE6F2);
+  border-radius:var(--r);padding:12px 14px;box-shadow:0 4px 0 var(--gold-d);margin-bottom:14px}
+.king .kav{width:48px;height:48px;border-radius:16px;background:var(--violet);color:#fff;display:grid;
+  place-items:center;font-family:'Baloo';font-size:20px;flex:0 0 auto;overflow:hidden}
+.king .kav img{width:100%;height:100%;object-fit:cover}
+.king .ktx{flex:1 1 auto;min-width:0}
+.king .ktx b{display:block;font-family:'Baloo';font-size:16px;color:#8A5A00;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.king .ktx span{display:block;font-size:12px;color:#9A7023}
+.king .kcrown{width:26px;height:26px;color:var(--gold-d);flex:0 0 auto}
+.ranklist{margin-top:12px;display:flex;flex-direction:column;gap:7px;max-height:50vh;overflow:auto}
+.rankrow{display:flex;align-items:center;gap:10px;background:var(--bg2);border-radius:14px;padding:9px 12px}
+.rankrow.top{background:#FFF4DF}
+.rankrow .rpos{width:26px;text-align:center;font-family:'Baloo';color:var(--muted);flex:0 0 auto}
+.rankrow .rpos svg{width:20px;height:20px;color:var(--gold-d)}
+.rankrow .rav{width:30px;height:30px;border-radius:11px;background:var(--violet);color:#fff;
+  display:grid;place-items:center;font-family:'Baloo';font-size:14px;flex:0 0 auto}
+.rankrow .rname{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.rankrow .rscore{font-family:'Baloo';color:var(--violet);direction:ltr;unicode-bidi:isolate}
+.reward .pts{display:inline-flex;align-items:center;gap:4px;margin-inline-start:10px;color:var(--gold-d);
+  direction:ltr;unicode-bidi:isolate}
+.reward .pts svg{width:16px;height:16px}
+
+/* ===== ألعاب الكلمات ===== */
+.wtheme{text-align:center;color:var(--muted);font-size:14px;margin-bottom:14px}
+.wslots{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:18px}
+.wslot{width:46px;height:54px;border-radius:14px;background:var(--bg2);border:2px dashed var(--line);
+  display:grid;place-items:center;font-family:'Baloo';font-size:26px;color:var(--ink)}
+.wslot.on,.wslot.fixed{background:var(--card);border-style:solid;border-color:var(--violet-l);box-shadow:0 3px 0 var(--line)}
+.wslot.hole{border-color:var(--gold)}
+.wtiles{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.wtile{width:50px;height:54px;border-radius:14px;background:var(--card);box-shadow:0 4px 0 var(--line);
+  font-family:'Baloo';font-size:26px;color:var(--ink);border:2px solid transparent}
+.wtile:active{transform:translateY(2px);box-shadow:0 2px 0 var(--line)}
+.wtile.used{opacity:.25;pointer-events:none}
+.wtile.tip{border-color:var(--gold)}
+.shake{animation:shake .4s}
+@keyframes shake{10%,90%{transform:translateX(-2px)}30%,70%{transform:translateX(4px)}50%{transform:translateX(-4px)}}
+.wsgrid{display:grid;gap:5px;width:100%;margin:0 auto}
+.wscell{aspect-ratio:1;border-radius:10px;background:var(--card);box-shadow:0 2px 0 var(--line);
+  font-family:'Baloo';font-size:19px;color:var(--ink);border:2px solid transparent}
+.wscell.sel{border-color:var(--violet);background:var(--violet-l)}
+.wscell.found{background:#DFF7EC;color:#0B7A58;border-color:#9BE3C9}
+.wscell.tip{border-color:var(--gold);background:#FFF4DF}
+.wlist{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:14px}
+.wchip{background:var(--bg2);border-radius:999px;padding:5px 12px;font-size:14px;color:var(--ink)}
+.wchip.ok{background:#DFF7EC;color:#0B7A58;text-decoration:line-through}
+
+/* ===== ألعاب المعلومات ===== */
+.qprog{display:flex;justify-content:center;gap:6px;margin-bottom:16px}
+.qdot{width:9px;height:9px;border-radius:999px;background:var(--line);display:block}
+.qdot.past{background:var(--violet)}
+.qdot.now{background:var(--gold);transform:scale(1.35)}
+.qbox{background:var(--card);border-radius:var(--r);padding:18px 16px;box-shadow:0 4px 0 var(--line);
+  text-align:center;margin-bottom:16px}
+.qbox .qnum{display:block;font-size:12px;color:var(--muted);margin-bottom:8px}
+.qbox b{display:block;font-family:'Baloo';font-size:19px;line-height:1.5;color:var(--ink)}
+.qopts{display:flex;flex-direction:column;gap:9px}
+.qopt{background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 4px 0 var(--line);
+  font-size:16px;color:var(--ink);border:2px solid transparent;text-align:center}
+.qopt:active{transform:translateY(2px);box-shadow:0 2px 0 var(--line)}
+.qopt.good{background:#DFF7EC;border-color:#4ECBA0;color:#0B6B4E}
+.qopt.bad{background:#FFE8E6;border-color:var(--red);color:#A32A20}
+.qopt.out{opacity:.3;text-decoration:line-through}
+.qopt.tipb{border-color:var(--gold)}

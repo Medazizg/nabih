@@ -1,41 +1,79 @@
 /* ============================================================
    نبيه — core: profiles, storage, ads, economy, navigation
    ============================================================ */
-var APP={ name:CONFIG.game.name, latin:CONFIG.game.nameLatin, version:'2.0.0', total:CONFIG.game.totalLevels, perPage:48 };
-var TYPES=[
- {k:'sudoku',  n:'سودوكو',        ic:'g_sudoku',  how:'عمّر الخانات الفارغة بالأرقام، بلا تكرار في نفس السطر، العمود، ولا المربّع.'},
- {k:'sequence',n:'كمّل التسلسل',   ic:'g_sequence',how:'شنوّا الرقم اللي يجي بعد؟ اختار الجواب الصحيح.'},
- {k:'memory',  n:'الذاكرة',        ic:'g_memory',  how:'قلّب البطاقات ولقّي كل زوج متشابه بأقلّ محاولات.'},
- {k:'lights',  n:'الأضواء',        ic:'g_lights',  how:'كل نقرة تبدّل الضوء والجيران. طفّي الأضواء الكلّ.'},
- {k:'slide',   n:'البازل المنزلق', ic:'g_slide',   how:'حرّك القطع حتى الأرقام ترجع مرتّبة من 1 للآخر.'},
- {k:'math',    n:'الهدف',          ic:'g_math',    how:'اختار العلامات (+ − ×) حتى الحساب يوصل للهدف. يتقرا من اليسار لليمين.'},
- {k:'nonogram',n:'بيكروس',         ic:'g_nonogram',how:'الأرقام تقول قدّاش خانة مليانة ورا بعضها في كل سطر وعمود.'},
- {k:'odd',     n:'الشكل الشاذ',    ic:'g_odd',     how:'لقّي الشكل الوحيد اللي يختلف على الباقي.'},
- {k:'water',   n:'فرز الألوان',    ic:'g_water',   how:'صبّ الألوان حتى كل أنبوب يولّي بلون واحد. يتصبّ كان فوق نفس اللون ولا في أنبوب فارغ.'},
- {k:'pipes',   n:'الأنابيب',       ic:'g_pipes',   how:'دوّر القطع حتى الأنابيب الكلّ يتوصّلوا ببعضهم بلا طرف مفتوح.'},
- {k:'maze',    n:'المتاهة',        ic:'g_maze',    how:'خرّج الكرة من المتاهة للمربّع الأخضر بأقلّ حركات.'},
- {k:'simon',   n:'تسلسل الألوان',  ic:'g_simon',   how:'شوف ترتيب الألوان مليح، ومن بعد عاودو كيف ما هو.'},
- {k:'match3',  n:'تطابق ثلاثة',    ic:'g_match3',  how:'بدّل زوز قطع جنب بعضهم باش تجمع ثلاثة ولا أكثر من نفس الشكل. وصّل للهدف قبل ما تخلص الحركات.'},
- {k:'blast',   n:'الفرقعة',        ic:'g_blast',   how:'انقر على مجموعة قطع متشابهة وملصقة ببعضها باش تتفرقع. اجمع العدد المطلوب من الشكل المحدّد.'},
- {k:'dots',    n:'ربط النقاط',     ic:'g_dots',    how:'اربط نقاط نفس الشكل وهي جنب بعضها في خطّ متواصل. كان دوّرت الخطّ ورجّعتو لنقطة فيه، يتمسحو الشكل الكلّ.'}
+var APP={ name:CONFIG.game.name, latin:CONFIG.game.nameLatin, version:'3.0.0', total:CONFIG.game.totalLevels, perPage:48 };
+var CATS=[
+ {k:'logic', n:'ألغاز وذكاء',  ic:'g_sudoku'},
+ {k:'color', n:'ألوان وسرعة',  ic:'g_match3'},
+ {k:'words', n:'كلمات',        ic:'g_words'},
+ {k:'know',  n:'معلومات',      ic:'g_know'}
 ];
-function levelInfo(n){
-  var t=TYPES[(n-1)%TYPES.length];
-  return { n:n, type:t, idx:Math.floor((n-1)/TYPES.length), seed:(n*1013904223+99991)>>>0 };
+var GAMES=[
+ {c:'logic', k:'sudoku',  n:'سودوكو',        ic:'g_sudoku',  how:'عمّر الخانات الفارغة بالأرقام، بلا تكرار في نفس السطر، العمود، ولا المربّع.'},
+ {c:'logic', k:'sequence',n:'كمّل التسلسل',   ic:'g_sequence',how:'شنوّا الرقم اللي يجي بعد؟ اختار الجواب الصحيح.'},
+ {c:'logic', k:'memory',  n:'الذاكرة',        ic:'g_memory',  how:'قلّب البطاقات ولقّي كل زوج متشابه بأقلّ محاولات.'},
+ {c:'logic', k:'lights',  n:'الأضواء',        ic:'g_lights',  how:'كل نقرة تبدّل الضوء والجيران. طفّي الأضواء الكلّ.'},
+ {c:'logic', k:'slide',   n:'البازل المنزلق', ic:'g_slide',   how:'حرّك القطع حتى الأرقام ترجع مرتّبة من 1 للآخر.'},
+ {c:'logic', k:'math',    n:'الهدف',          ic:'g_math',    how:'اختار العلامات (+ − ×) حتى الحساب يوصل للهدف. يتقرا من اليسار لليمين.'},
+ {c:'logic', k:'nonogram',n:'بيكروس',         ic:'g_nonogram',how:'الأرقام تقول قدّاش خانة مليانة ورا بعضها في كل سطر وعمود.'},
+ {c:'logic', k:'odd',     n:'الشكل الشاذ',    ic:'g_odd',     how:'لقّي الشكل الوحيد اللي يختلف على الباقي.'},
+ {c:'color', k:'water',   n:'فرز الألوان',    ic:'g_water',   how:'صبّ الألوان حتى كل أنبوب يولّي بلون واحد. يتصبّ كان فوق نفس اللون ولا في أنبوب فارغ.'},
+ {c:'color', k:'pipes',   n:'الأنابيب',       ic:'g_pipes',   how:'دوّر القطع حتى الأنابيب الكلّ يتوصّلوا ببعضهم بلا طرف مفتوح.'},
+ {c:'logic', k:'maze',    n:'المتاهة',        ic:'g_maze',    how:'خرّج الكرة من المتاهة للمربّع الأخضر بأقلّ حركات.'},
+ {c:'color', k:'simon',   n:'تسلسل الألوان',  ic:'g_simon',   how:'شوف ترتيب الألوان مليح، ومن بعد عاودو كيف ما هو.'},
+ {c:'color', k:'match3',  n:'تطابق ثلاثة',    ic:'g_match3',  how:'بدّل زوز قطع جنب بعضهم باش تجمع ثلاثة ولا أكثر من نفس الشكل. وصّل للهدف قبل ما تخلص الحركات.'},
+ {c:'color', k:'blast',   n:'الفرقعة',        ic:'g_blast',   how:'انقر على مجموعة قطع متشابهة وملصقة ببعضها باش تتفرقع. اجمع العدد المطلوب من الشكل المحدّد.'},
+ {c:'color', k:'dots',    n:'ربط النقاط',     ic:'g_dots',    how:'اربط نقاط نفس الشكل وهي جنب بعضها في خطّ متواصل. كان دوّرت الخطّ ورجّعتو لنقطة فيه، يتمسحو الشكل الكلّ.'}
+];
+/* الألعاب الجديدة تتزاد من ملفّاتها الخاصّة بـaddGames() */
+function addGames(list){ list.forEach(function(g){ GAMES.push(g); }); }
+var TYPES=GAMES;                               /* اسم قديم، باقي خدّام */
+function gameByKey(k){ for(var i=0;i<GAMES.length;i++) if(GAMES[i].k===k) return GAMES[i]; return GAMES[0]; }
+function gamesOfCat(c){ return GAMES.filter(function(g){ return g.c===c; }); }
+function gseed(k,n){
+  var h=2166136261>>>0, str=k+'#'+n, i;
+  for(i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619)>>>0; }
+  return h>>>0;
+}
+/* كل لعبة عندها 1000 مستوى، والصعوبة تطلع شويّة بشويّة من 1 لـ1000 */
+function levelInfo(g,n){
+  if(typeof g==='number'){ n=g; g=(cur&&cur.g)||GAMES[0].k; }   /* توافق مع النداء القديم */
+  return { g:g, n:n, type:gameByKey(g), idx:n-1, seed:gseed(g,n) };
 }
 /* ---------------- storage + profiles ---------------- */
 var K_PROF='alf.profiles', K_CUR='alf.current', K_SAVE='alf.save.';
 function lsGet(k,def){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):def; }catch(e){ return def; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 var profiles=[], me=null, S=null;
-function freshSave(){ return { unlocked:1, stars:{}, coins:CONFIG.game.coinsStart, free:false, sound:true, bg3d:true, lastAd:0, sinceAd:0, played:0 }; }
+function freshSave(){ return { g:{}, last:GAMES[0].k, unlocked:1, stars:{}, coins:CONFIG.game.coinsStart, free:false, sound:true, bg3d:true, lastAd:0, sinceAd:0, played:0 }; }
+/* تقدّم كل لعبة وحدها: u = آخر مستوى مفتوح، s = النجوم */
+function gp(k){ if(!S.g[k]) S.g[k]={u:1,s:{}}; return S.g[k]; }
+function gStars(k,n){ return gp(k).s[n]||0; }
+function gDone(k){ return Object.keys(gp(k).s).length; }
+function gReach(k){ return Math.min(APP.total, gp(k).u); }
+function gameStars(k){ var t=0,o=gp(k).s; for(var n in o) t+=o[n]; return t; }
+function isOpen(k,n){ if(typeof k==='number'){ n=k; k=(cur&&cur.g)||GAMES[0].k; } return S.free || n<=gp(k).u; }
+/* ترحيل التقدّم القديم (كان 1000 مستوى مخلّطين) لكل لعبة وحدها */
+function migrateSave(){
+  if(S.__m3 || !S.stars || !Object.keys(S.stars).length){ S.__m3=1; return; }
+  var old=['sudoku','sequence','memory','lights','slide','math','nonogram','odd','water','pipes','maze','simon','match3','blast','dots'];
+  for(var key in S.stars){
+    var n=+key; if(!n) continue;
+    var k=old[(n-1)%old.length], lvl=Math.floor((n-1)/old.length)+1, st=S.stars[key];
+    var g=gp(k);
+    if((g.s[lvl]||0)<st) g.s[lvl]=st;
+    if(g.u<=lvl) g.u=lvl+1;
+  }
+  S.__m3=1; saveGame();
+}
 function loadProfiles(){ profiles=lsGet(K_PROF,[]); }
 function useProfile(id){
   me=profiles.filter(function(p){ return p.id===id; })[0]||null;
   if(!me) return false;
   lsSet(K_CUR,id);
   S=Object.assign(freshSave(), lsGet(K_SAVE+id,{}));
-  S.stars=S.stars||{};
+  S.stars=S.stars||{}; S.g=S.g||{};
+  migrateSave();
   return true;
 }
 function saveGame(){ if(me) lsSet(K_SAVE+me.id,S); }
@@ -52,9 +90,9 @@ function initials(){
   var c=s.charAt(0);
   return /[a-z]/i.test(c)? c.toUpperCase() : c;
 }
-function totalStars(){ var s=0; for(var k in S.stars) s+=S.stars[k]; return s; }
-function doneCount(){ return Object.keys(S.stars).length; }
-function isOpen(n){ return S.free || n<=S.unlocked; }
+function totalStars(){ var t=0,i; for(i=0;i<GAMES.length;i++) t+=gameStars(GAMES[i].k); return t; }
+function doneCount(){ var t=0,i; for(i=0;i<GAMES.length;i++) t+=gDone(GAMES[i].k); return t; }
+function allLevels(){ return GAMES.length*APP.total; }
 
 /* ---------------- feedback: sound + haptics ---------------- */
 var AC=null;
@@ -232,10 +270,16 @@ async function afterLogin(email,name){
   createProfile(email,name);
   if(Cloud.on && Cloud.token){
     var row=await Cloud.pull();
-    var cloudDone = row && row.progress && row.progress.stars ? Object.keys(row.progress.stars).length : -1;
+    var cloudDone=-1;
+    if(row && row.progress){
+      var pr=row.progress;
+      cloudDone = pr.g ? Object.keys(pr.g).reduce(function(t,k){ return t+Object.keys(pr.g[k].s||{}).length; },0)
+                       : (pr.stars? Object.keys(pr.stars).length : -1);
+    }
     if(cloudDone > doneCount()){
       var keep=S.sound, k3=S.bg3d;
-      S=Object.assign(freshSave(), row.progress); S.stars=S.stars||{}; S.sound=keep; S.bg3d=k3;
+      S=Object.assign(freshSave(), row.progress); S.stars=S.stars||{}; S.g=S.g||{}; S.sound=keep; S.bg3d=k3;
+      S.__m3=row.progress.__m3; migrateSave();
       saveGame(); toast('رجّعنالك تقدّمك من حسابك');
     } else { Cloud.push(S,name); }
   }
@@ -349,7 +393,7 @@ function welcomeMom(){
   var h=EL('h2',null,M.title);
   var p=EL('p','muted',M.message);
   var go=btn('btn btn-primary',Icon('play')+'<span>يالاه نلعبو</span>',function(){
-    closeSheet(); startLevel(Math.min(S.unlocked,APP.total));
+    closeSheet(); openGame(S.last||GAMES[0].k);
   });
   var later=btn('btn','شوف المستويات',function(){ closeSheet(); openMap(); });
   openSheet(sheet(null,[box,h,p],[go,later]));
@@ -357,60 +401,165 @@ function welcomeMom(){
 }
 
 /* --- home --- */
+function gameCard(g){
+  var done=gDone(g.k), reach=gReach(g.k);
+  var b=EL('button','gcard');
+  b.innerHTML=
+    '<i class="gci">'+Icon(g.ic)+'</i>'+
+    '<span class="gcn">'+g.n+'</span>'+
+    '<span class="gcp"><i style="width:'+Math.min(100,done/APP.total*100)+'%"></i></span>'+
+    '<span class="gcs">'+done+' / '+APP.total+'</span>';
+  b.setAttribute('aria-label',g.n+' — سكّرت '+done+' مستوى من '+APP.total);
+  b.onclick=function(){ openGame(g.k); };
+  if(done) b.classList.add('started');
+  if(reach>1 && !done) b.classList.add('started');
+  return b;
+}
 function screenHome(){
   var h=hud(false,null,'<b>'+APP.name+'</b><small>'+(me?(me.name||me.email):'')+'</small>');
-  var hero=EL('div','hero');
-  var img=logoImg('mark'); hero.appendChild(img);
-  var sub=EL('p','muted',TYPES.length+' نوع من الألغاز · '+APP.total+' مستوى'); hero.appendChild(sub);
+  var nodes=[h];
+  var kb=kingBanner(); if(kb) nodes.push(kb);
+
+  var hero=EL('div','homehead');
+  hero.innerHTML='<b>'+GAMES.length+' لعبة</b><span>كل لعبة '+APP.total+' مستوى — من الساهل للصعيب</span>';
+  nodes.push(hero);
+
   var stats=EL('div','stats');
   function stat(v,l){ var d=EL('div','stat'); d.innerHTML='<b>'+v+'</b><span>'+l+'</span>'; return d; }
-  stats.append(stat(totalStars(),'نجوم'), stat(doneCount()+' / '+APP.total,'مستويات'), stat(Math.min(S.unlocked,APP.total),'وصلت'));
-  var bar=EL('div','progressbar'); bar.innerHTML='<i style="width:'+(doneCount()/APP.total*100)+'%"></i>';
-  var b1=btn('btn btn-primary',Icon('play')+'<span>كمّل — المستوى '+Math.min(S.unlocked,APP.total)+'</span>',function(){ startLevel(Math.min(S.unlocked,APP.total)); });
-  var b2=btn('btn',Icon('grid')+'<span>كل المستويات</span>',openMap);
-  var b3=btn('btn',Icon('info')+'<span>أنواع الألغاز</span>',openTypes);
-  var b4=btn('btn btn-ghost',Icon('gear')+'<span>الإعدادات</span>',openSettings);
-  render([h,hero,stats,bar,b1,b2,b3,b4]);
+  stats.append(stat(totalStars(),'نجوم'), stat(doneCount(),'مستويات'), stat(GAMES.length,'ألعاب'));
+  nodes.push(stats);
+
+  var lastG=gameByKey(S.last||GAMES[0].k);
+  nodes.push(btn('btn btn-primary',Icon('play')+'<span>كمّل — '+lastG.n+' '+gReach(lastG.k)+'</span>',
+    function(){ startLevel(lastG.k, gReach(lastG.k)); }));
+
+  CATS.forEach(function(c){
+    var list=gamesOfCat(c.k);
+    if(!list.length) return;
+    var t=EL('h2','cattitle'); t.innerHTML=Icon(c.ic)+'<span>'+c.n+'</span><i>'+list.length+'</i>';
+    var grid=EL('div','gcards');
+    list.forEach(function(g){ grid.appendChild(gameCard(g)); });
+    nodes.push(t,grid);
+  });
+
+  nodes.push(btn('btn',Icon('cup')+'<span>المسابقة والترتيب</span>',openRanks));
+  nodes.push(btn('btn btn-ghost',Icon('gear')+'<span>الإعدادات</span>',openSettings));
+  render(nodes);
 }
 
-/* --- level map --- */
-var mapFilter='all', mapPage=0;
-function mapList(){
-  var out=[];
-  for(var n=1;n<=APP.total;n++) if(mapFilter==='all'||levelInfo(n).type.k===mapFilter) out.push(n);
-  return out;
-}
-function openMap(){
-  var list=mapList(), i=list.indexOf(Math.min(S.unlocked,APP.total));
-  mapPage=Math.max(0,Math.floor((i<0?0:i)/APP.perPage));
+/* --- صفحة لعبة وحدة: 1000 مستوى --- */
+var mapGame=null, mapPage=0;
+function openGame(k){
+  mapGame=k; S.last=k; saveGame();
+  mapPage=Math.max(0,Math.floor((gReach(k)-1)/APP.perPage));
   screenMap();
 }
+function openMap(){ if(!mapGame) mapGame=(cur&&cur.g)||GAMES[0].k; screenMap(); }
 function screenMap(){
-  var h=hud(true,screenHome,'<b>المستويات</b><small>وصلت للمستوى '+Math.min(S.unlocked,APP.total)+'</small>');
-  var chips=EL('div','chips');
-  var all=btn('chip'+(mapFilter==='all'?' on':''),'الكل',function(){ mapFilter='all'; mapPage=0; screenMap(); });
-  chips.appendChild(all);
-  TYPES.forEach(function(t){
-    chips.appendChild(btn('chip'+(mapFilter===t.k?' on':''),Icon(t.ic)+'<span>'+t.n+'</span>',
-      function(){ mapFilter=t.k; mapPage=0; screenMap(); }));
-  });
-  var list=mapList(), pages=Math.max(1,Math.ceil(list.length/APP.perPage));
+  var g=gameByKey(mapGame), done=gDone(g.k);
+  var h=hud(true,screenHome,'<b>'+g.n+'</b><small>'+done+' / '+APP.total+' · '+gameStars(g.k)+' نجمة</small>');
+  h.insertBefore(btn('iconbtn',Icon('info'),function(){ openHow(g); }), h.lastChild);
+  var bar=EL('div','progressbar'); bar.innerHTML='<i style="width:'+(done/APP.total*100)+'%"></i>';
+  var pages=Math.ceil(APP.total/APP.perPage);
   if(mapPage>=pages) mapPage=pages-1;
+  if(mapPage<0) mapPage=0;
   var grid=EL('div','levels');
-  list.slice(mapPage*APP.perPage,(mapPage+1)*APP.perPage).forEach(function(n){
-    var info=levelInfo(n), st=S.stars[n]||0, open=isOpen(n);
-    var cls='lv'+(st?' done':'')+(open?'':' locked')+(n===S.unlocked&&!st?' now':'');
-    var b=EL('button',cls);
-    b.innerHTML=(open?Icon(info.type.ic):Icon('lock'))+'<span>'+n+'</span><span class="st">'+(st?'★'.repeat(st):'')+'</span>';
-    b.setAttribute('aria-label','المستوى '+n+' — '+info.type.n);
-    b.onclick=open? function(){ startLevel(n); } : function(){ toast('سكّر المستويات اللي قبل، ولا حلّ «لعب حرّ» من الإعدادات'); };
+  for(var n=mapPage*APP.perPage+1; n<=Math.min(APP.total,(mapPage+1)*APP.perPage); n++)(function(n){
+    var st=gStars(g.k,n), open=isOpen(g.k,n);
+    var b=EL('button','lv'+(st?' done':'')+(open?'':' locked')+(n===gp(g.k).u&&!st?' now':''));
+    b.innerHTML=(open?Icon(g.ic):Icon('lock'))+'<span>'+n+'</span><span class="st">'+(st?'★'.repeat(st):'')+'</span>';
+    b.setAttribute('aria-label','المستوى '+n+' — '+g.n);
+    b.onclick=open? function(){ startLevel(g.k,n); } : function(){ toast('سكّر المستويات اللي قبل، ولا حلّ «لعب حرّ» من الإعدادات'); };
     grid.appendChild(b);
-  });
+  })(n);
   var pager=EL('div','pager');
   pager.appendChild(btn('chip',Icon('back'),function(){ if(mapPage>0){ mapPage--; screenMap(); } }));
-  pager.appendChild(EL('span',null,(mapPage+1)+' / '+pages));
+  pager.appendChild(EL('span',null,(mapPage*APP.perPage+1)+' – '+Math.min(APP.total,(mapPage+1)*APP.perPage)));
   pager.appendChild(btn('chip',Icon('fwd'),function(){ if(mapPage<pages-1){ mapPage++; screenMap(); } }));
-  render([h,chips,grid,pager]);
+  render([h,bar,grid,pager]);
+}
+function openHow(g){
+  var p=EL('p',null,g.how);
+  openSheet(sheet(g.n,[p],[btn('btn btn-primary','فهمت',closeSheet)]));
+}
+
+/* ============================================================
+   المسابقة: نقاط الأسبوع والشهر + ملك الأسبوع
+   ============================================================ */
+function weekBucket(){
+  if(!S.wk || S.wk.t!==weekTag()) S.wk={ t:weekTag(), s:0 };
+  return S.wk;
+}
+function monthBucket(){
+  if(!S.mo || S.mo.t!==monthTag()) S.mo={ t:monthTag(), s:0 };
+  return S.mo;
+}
+/* كل مستوى جديد يجيب نقاط: النجوم × صعوبة المستوى */
+function addCompScore(n,stars,first){
+  if(!first) return 0;
+  var pts=stars*(1+Math.floor(n/100));
+  weekBucket().s+=pts; monthBucket().s+=pts;
+  return pts;
+}
+var kingCache=null;
+function kingBanner(){
+  if(!CONFIG.supabase || !CONFIG.supabase.url) return null;
+  var k=kingCache||lsGet('alf.king',null);
+  if(!k || !k.name) { fetchKing(); return null; }
+  var box=EL('div','king');
+  var av=EL('div','kav');
+  if(k.avatar && /^https?:/.test(k.avatar)){ var im=EL('img'); im.src=k.avatar; im.alt=''; av.appendChild(im); }
+  else av.textContent=(k.name||'؟').trim().charAt(0);
+  var tx=EL('div','ktx');
+  tx.innerHTML='<b>'+esc(k.name)+'</b><span>ملك الأسبوع اللي فات · '+(k.score|0)+' نقطة</span>';
+  var cr=EL('span','kcrown'); cr.innerHTML=Icon('crown');
+  box.append(cr,av,tx);
+  box.onclick=openRanks;
+  return box;
+}
+function esc(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+async function fetchKing(){
+  if(!Cloud.on) return;
+  var k=await Cloud.king();
+  if(k && k.name){ kingCache=k; lsSet('alf.king',k); if($('.home')||document.querySelector('.gcards')) screenHome(); }
+}
+var ranksKind='week';
+function openRanks(){
+  var h=EL('div');
+  var chips=EL('div','chips');
+  [['week','هذا الأسبوع'],['month','هذا الشهر'],['all','الكلّ']].forEach(function(p){
+    chips.appendChild(btn('chip'+(ranksKind===p[0]?' on':''),p[1],function(){ ranksKind=p[0]; closeSheet(); openRanks(); }));
+  });
+  var mine=EL('p','muted');
+  mine.innerHTML='نقاطك: <b>'+(ranksKind==='month'?monthBucket().s:ranksKind==='week'?weekBucket().s:totalStars())+'</b>'+
+    (ranksKind==='all'?' نجمة':' نقطة');
+  var list=EL('div','ranklist');
+  list.innerHTML='<p class="muted">نجيبو الترتيب…</p>';
+  var note=EL('p','muted');
+  note.style.cssText='font-size:12px;margin-top:10px';
+  note.textContent='كل مستوى جديد يجيب نقاط: كل ما يطلع المستوى، تطلع النقاط. الترتيب يتصفّر كل اثنين، والشهري أوّل كل شهر. اللي يجي أوّل يولّي ملك الأسبوع ويبان لكلّ اللاعبين في الصفحة الرئيسية.';
+  h.append(chips,mine,list,note);
+  openSheet(sheet('المسابقة',[h],[btn('btn btn-ghost','سكّر',closeSheet)]));
+  loadRanks(list);
+}
+async function loadRanks(list){
+  if(!Cloud.on || !Cloud.token){
+    list.innerHTML='<p class="muted">لازم تدخل بالإيمايل باش تشارك في المسابقة وتبان في الترتيب.</p>';
+    return;
+  }
+  var rows=await Cloud.ranks(ranksKind,50);
+  if(!rows.length){ list.innerHTML='<p class="muted">مازال ما فماش نتائج. كون إنت الأوّل!</p>'; return; }
+  list.innerHTML='';
+  rows.forEach(function(x,i){
+    var row=EL('div','rankrow'+(i<3?' top':''));
+    var pos=EL('span','rpos',String(i+1));
+    var av=EL('span','rav',(x.name||'؟').trim().charAt(0));
+    var nm=EL('span','rname',x.name||'لاعب');
+    var sc=EL('b','rscore',String(x.score));
+    if(i===0) pos.innerHTML=Icon('crown');
+    row.append(pos,av,nm,sc);
+    list.appendChild(row);
+  });
 }
 
 /* --- sheets: profile, settings, types --- */

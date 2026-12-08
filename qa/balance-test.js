@@ -3,7 +3,7 @@ const fs=require('fs'), vm=require('vm');
 const ctx={ console, Math, Object, Array, JSON, String, Number };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('www/js/gen.js','utf8'),ctx);
-const TYPES=['sudoku','sequence','memory','lights','slide','math','nonogram','odd','water','pipes','maze','simon','match3','blast','dots'];
+function gseed(k,n){ let h=2166136261>>>0; const s=k+'#'+n; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h>>>0; }
 
 function playM3(G,r){
   let b=G.board.slice(), got=0, left=G.moves;
@@ -35,19 +35,18 @@ function playBlast(G,r){
 function playDots(G,r){
   let b=G.board.slice(), got=0, left=G.moves;
   while(left>0 && got<G.goal){
-    const p=ctx.dtLongest(b,G.cols,G.rows,20000);
-    if(p.length<2) break;
+    let p=ctx.dtLongest(b,G.cols,G.rows,20000);
+    if(p.length<2){ ctx.dtReroll(b,G.cols,G.rows,r,G.colors); p=ctx.dtLongest(b,G.cols,G.rows,20000); if(p.length<2) break; }
     got+=p.length; p.forEach(i=>b[i]=-1);
     ctx.m3Drop(b,G.cols,G.rows,r,G.colors); left--;
   }
   return {got,left};
 }
 let fails=[], stat={};
-for(let n=1;n<=1000;n++){
-  const k=TYPES[(n-1)%TYPES.length];
-  if(k!=='match3'&&k!=='blast'&&k!=='dots') continue;
-  const idx=Math.floor((n-1)/TYPES.length), seed=(n*1013904223+99991)>>>0;
-  const r=ctx.mulberry(seed);
+for(const k of ['match3','blast','dots'])
+for(let n=1;n<=1000;n+=5){
+  const idx=n-1;
+  const r=ctx.mulberry(gseed(k,n));
   const G = k==='match3'? ctx.genMatch3(r,idx) : k==='blast'? ctx.genBlast(r,idx) : ctx.genDots(r,idx);
   const res = k==='match3'? playM3(G,r) : k==='blast'? playBlast(G,r) : playDots(G,r);
   stat[k]=stat[k]||{n:0,spare:0,min:99};
